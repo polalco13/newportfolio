@@ -1,12 +1,13 @@
 ---
-import ArrowRight from '@lucide/astro/icons/arrow-right';
+import Download from '@lucide/astro/icons/download';
 import Base from '../layouts/Base.astro';
 import AlcoTrace from './AlcoTrace.astro';
 import Footer from './Footer.astro';
 import Haze from './Haze.astro';
 import Langs from './Langs.astro';
 import { COPY } from '../content/copy';
-import { LANGS, SUBWEBS, pagePath, type Lang, type SubwebId } from '../../shared/site';
+import { docSize } from '../content/files';
+import { DOCS, LANGS, pagePath, type DocId, type Lang, type SubwebId } from '../../shared/site';
 
 interface Props {
   lang: Lang;
@@ -17,10 +18,12 @@ interface Props {
 const { lang, negotiated } = Astro.props;
 const t = COPY[lang];
 const alternates = [...LANGS.map((l) => ({ lang: l, href: pagePath('home', l) })), { lang: 'x-default', href: '/' }];
-// Cada puerta lleva a su subweb, en el mismo idioma que la portada.
-const href = (id: SubwebId) => (negotiated ? pagePath(id) : pagePath(id, lang));
-/** Canal del osciloscopio: L es ALCO y R es Pol. */
-const CHANNEL: Record<SubwebId, string> = { alco: 'L', dev: 'R' };
+// Cada puerta descarga su PDF: el portfolio de DJ (canal L, ALCO) o el CV (canal R, Pol).
+// data-door conserva el nombre de la subweb: con él el humo y las puertas eligen su color.
+const DOORS: { door: SubwebId; doc: DocId }[] = [
+  { door: 'alco', doc: 'alco' },
+  { door: 'dev', doc: 'cv' },
+];
 const NAME = 'Pol Alcoverro';
 ---
 
@@ -55,15 +58,21 @@ const NAME = 'Pol Alcoverro';
       <div class="doors">
         <div class="actions">
           {
-            SUBWEBS.map((id, i) => (
+            DOORS.map(({ door, doc }, i) => (
               <div class="door" style={`--i: ${i}`}>
-                <a class:list={['btn', `btn-${id}`]} href={href(id)} data-door={id}>
+                <a
+                  class:list={['btn', `btn-${door}`]}
+                  href={`${DOCS[doc].path}?src=home`}
+                  download={DOCS[doc].filename}
+                  type="application/pdf"
+                  data-door={door}
+                >
                   <span class="row">
-                    <span class="ch">{CHANNEL[id]}</span>
-                    <span>{t.door[id].label}</span>
-                    <ArrowRight size={20} stroke-width={1.5} aria-hidden="true" />
+                    <span class="ch">{DOCS[doc].channel}</span>
+                    <span>{t.doc[doc].label}</span>
+                    <Download size={20} stroke-width={1.5} aria-hidden="true" />
                   </span>
-                  <small>{t.door[id].meta}</small>
+                  <small>{t.doc[doc].meta(DOCS[doc].pages, docSize(doc, lang))}</small>
                 </a>
               </div>
             ))
@@ -117,11 +126,9 @@ const NAME = 'Pol Alcoverro';
     gap: 14px;
     width: 100%;
   }
-  /* Al cruzar una puerta, lo que la nombra viaja a la barra de su subweb: el logo a /alco, el nombre a /dev. */
   .ident :global(.trace) {
     width: min(64vw, 980px);
     margin-bottom: clamp(20px, 5vh, 52px);
-    view-transition-name: mark-alco;
   }
   .name {
     margin: 0;
@@ -132,7 +139,6 @@ const NAME = 'Pol Alcoverro';
     text-indent: 0.6em;
     text-transform: uppercase;
     white-space: nowrap;
-    view-transition-name: mark-dev;
   }
   /* Cada letra es un inline-block para el reveal; sin esto heredaría la sangría del h1. */
   .name .l {

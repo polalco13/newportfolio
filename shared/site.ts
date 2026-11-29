@@ -15,13 +15,17 @@ export function pagePath(page: PageId, lang?: Lang): string {
   const tail = page === 'home' ? '' : `/${page}`;
   return lang ? `/${lang}${tail}` : tail || '/';
 }
-export const NEGOTIATED: string[] = (['home', ...SUBWEBS] as PageId[]).map((p) => pagePath(p));
+/** Desde el 29/11/2026 solo se publica el vestíbulo: sus dos puertas descargan los PDF. Las subwebs siguen
+ *  en el código, sin ruta; para volver a publicarlas, añadirlas aquí y quitar sus redirecciones. */
+export const PUBLISHED: PageId[] = ['home'];
+export const NEGOTIATED: string[] = PUBLISHED.map((p) => pagePath(p));
 
-/** /cv era la landing centrada en el CV: ahora lleva a la subweb del ingeniero. */
-export const REDIRECTS: Record<string, string> = Object.fromEntries([
-  ['/cv', '/dev'],
-  ...LANGS.map((l) => [`/${l}/cv`, `/${l}/dev`]),
-]);
+/** Las rutas de las subwebs (y /cv, la landing antigua del CV) llevan directas a su PDF. Temporales (302),
+ *  para poder devolverlas sin que los navegadores recuerden la redirección. */
+const TO_PDF: [string, DocId][] = [['alco', 'alco'], ['dev', 'cv'], ['cv', 'cv']];
+export const REDIRECTS: Record<string, string> = Object.fromEntries(
+  TO_PDF.flatMap(([from, doc]) => ['', ...LANGS.map((l) => `/${l}`)].map((pre) => [`${pre}/${from}`, `/${doc}.pdf`])),
+);
 
 export type DocId = 'alco' | 'cv';
 

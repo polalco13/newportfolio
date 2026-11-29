@@ -22,19 +22,20 @@ const page = async (path, acceptLanguage) => {
   return [await res.text(), res.headers.get('content-language'), res.headers.get('vary')];
 };
 
-// Idioma de /, /alco y /dev según el navegador, sin redirigir.
+// Idioma de / según el navegador, sin redirigir.
 assert.deepEqual(await page('/'), ['asset:/', 'es', 'Accept-Language']);
 assert.deepEqual(await page('/', 'ca,es;q=0.8'), ['asset:/ca', 'ca', 'Accept-Language']);
 assert.deepEqual(await page('/', 'en;q=0.5,es;q=0.9'), ['asset:/', 'es', 'Accept-Language']);
 assert.deepEqual(await page('/', 'fr-FR,fr;q=0.9'), ['asset:/en', 'en', 'Accept-Language']);
-assert.deepEqual(await page('/alco', 'en-GB'), ['asset:/en/alco', 'en', 'Accept-Language']);
-assert.deepEqual(await page('/dev', 'ca-ES'), ['asset:/ca/dev', 'ca', 'Accept-Language']);
-assert.equal(await (await call('/es/dev')).text(), 'asset:/es/dev', 'las rutas con idioma no se tocan');
+assert.equal(await (await call('/es')).text(), 'asset:/es', 'las rutas con idioma no se tocan');
 
-// /cv era la landing del CV: ahora redirige (301) a la subweb del ingeniero, con el idioma y la query.
-for (const [from, to] of [['/cv', '/dev'], ['/cv/', '/dev'], ['/ca/cv?src=li', '/ca/dev?src=li'], ['/en/cv/', '/en/dev']]) {
+// Las subwebs ya no se publican: /alco, /dev y /cv (con o sin idioma) llevan directas a su PDF (302).
+for (const [from, to] of [
+  ['/alco', '/alco.pdf'], ['/en/alco/', '/alco.pdf'], ['/dev', '/cv.pdf'], ['/ca/dev', '/cv.pdf'],
+  ['/cv', '/cv.pdf'], ['/cv/', '/cv.pdf'], ['/ca/cv?src=li', '/cv.pdf?src=li'], ['/en/cv/', '/cv.pdf'],
+]) {
   const moved = await call(from);
-  assert.equal(moved.status, 301, from);
+  assert.equal(moved.status, 302, from);
   assert.equal(moved.headers.get('location'), `https://polalco.com${to}`, from);
 }
 

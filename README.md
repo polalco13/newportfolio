@@ -1,6 +1,6 @@
 # polalco.com
 
-Portafolio de Pol Alcoverro. La portada «Señal» es el vestíbulo: el logo de ALCO dibujado como una señal de dos canales y dos puertas, el canal L (ALCO, el DJ) y el R (Pol, el ingeniero), que llevan a cada subweb. Plan por fases: `docs/plan-portafolio.md`.
+Portafolio de Pol Alcoverro. La portada «Señal» es el vestíbulo: el logo de ALCO dibujado como una señal de dos canales y dos puertas, el canal L (ALCO, el DJ) y el R (Pol, el ingeniero), que descargan directamente el portfolio de DJ y el CV. Las subwebs /alco y /dev siguen en el código pero no se publican desde el 29/11/2026 (`PUBLISHED` en `shared/site.ts`). Plan por fases: `docs/plan-portafolio.md`.
 
 ## En local
 
@@ -23,7 +23,7 @@ pnpm og            # regenera las imágenes para compartir: vestíbulo y, por id
 - `src/scripts/haze.ts` el fondo: humo y tres focos con su programa, en un shader WebGL. Sin WebGL quedan las manchas en CSS de `src/components/Haze.astro`.
 - `src/scripts/stage.ts` hacia dónde apuntan los focos, compartido entre el fondo y el logo.
 - `shared/site.ts` idiomas, páginas, redirecciones, documentos y la elección de idioma, compartidos con el Worker y el middleware.
-- `worker/index.ts` elige el idioma de /, /alco y /dev con `Accept-Language` (sin redirigir), redirige /cv a /dev y sirve y cuenta /alco.pdf y /cv.pdf en Workers Analytics Engine: documento, origen, ref, país e idioma, sin IP ni cookies.
+- `worker/index.ts` elige el idioma de / con `Accept-Language` (sin redirigir), redirige /alco, /dev y /cv a su PDF y sirve y cuenta /alco.pdf y /cv.pdf en Workers Analytics Engine: documento, origen, ref, país e idioma, sin IP ni cookies.
 - `src/scripts/peluche.ts` el peluche 3D que vigila desde la O (three.js, se carga después de la entrada). Modelo en `public/models/peluche.glb`.
 - `public/files/` los PDFs.
 
@@ -31,17 +31,15 @@ pnpm og            # regenera las imágenes para compartir: vestíbulo y, por id
 
 | URL | Qué es |
 | --- | --- |
-| `/` | El vestíbulo con las dos puertas, en el idioma del navegador |
-| `/alco` | Subweb de ALCO: servicios, marcas, fotos, pedir fecha y el PDF |
-| `/dev` | Subweb de Pol ingeniero: «Necesito a alguien que…» con los proyectos por tipo de trabajo, experiencia, stack, laboratorio, escribirle y el CV |
-| `/cv`, `/xx/cv` | Redirigen (301) a `/dev` y `/xx/dev` |
-| `/es/…`, `/ca/…`, `/en/…` | Lo mismo con el idioma fijo (el selector lleva aquí) |
+| `/` | El vestíbulo con las dos puertas, que descargan los PDF, en el idioma del navegador |
+| `/es`, `/ca`, `/en` | Lo mismo con el idioma fijo (el selector lleva aquí) |
+| `/alco`, `/dev`, `/cv` (y con idioma) | Redirigen (302) a `/alco.pdf` o `/cv.pdf` |
 | `/alco.pdf`, `/cv.pdf` | Los documentos; `?src=` (ig, li, qr, mail…) y `?ref=` dicen de dónde viene la descarga |
 | `/privacidad`, `/ca/privacitat`, `/en/privacy` | Privacidad |
 | `/sitemap.xml` | Mapa del sitio con las alternativas de idioma (`src/pages/sitemap.xml.ts`); `robots.txt` lo enlaza |
 
 ## Publicación
 
-polalco.com se publica en **Vercel** desde `main`: `vercel.json` (Astro estático, URLs sin `.html`, las rutas de los PDFs y la redirección de /cv) y `middleware.ts`, que hace lo mismo que el Worker con /, /alco y /dev. En Vercel no hay contador de descargas. `vercel.json` pone también la caché larga de `/_astro/` (archivos con huella) y las cabeceras de seguridad.
+polalco.com se publica en **Vercel** desde `main`: `vercel.json` (Astro estático, URLs sin `.html`, las rutas de los PDFs y las redirecciones de /alco, /dev y /cv) y `middleware.ts`, que hace lo mismo que el Worker con /. En Vercel no hay contador de descargas. `vercel.json` pone también la caché larga de `/_astro/` (archivos con huella) y las cabeceras de seguridad.
 
 El Worker de Cloudflare (`worker/`, `wrangler.jsonc`) sigue aquí para `pnpm preview` y por si la web pasa a Cloudflare; entonces habría que volver a explicar el contador en la página de privacidad.

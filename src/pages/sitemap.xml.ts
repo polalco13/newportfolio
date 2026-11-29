@@ -2,13 +2,12 @@
 // como x-default. Las rutas salen de shared/site.ts y de los textos, así no se queda atrás.
 import type { APIRoute } from 'astro';
 import { COPY } from '../content/copy';
-import { LANGS, SUBWEBS, pagePath, type PageId } from '../../shared/site';
+import { LANGS, PUBLISHED, pagePath } from '../../shared/site';
 
 export const GET: APIRoute = ({ site }) => {
   const abs = (path: string) => new URL(path, site ?? 'https://www.polalco.com').href;
-  const pages: PageId[] = ['home', ...SUBWEBS];
   const groups = [
-    ...pages.map((page) => ({
+    ...PUBLISHED.map((page) => ({
       urls: LANGS.map((l) => ({ lang: l as string, href: pagePath(page, l) })),
       fallback: pagePath(page),
     })),

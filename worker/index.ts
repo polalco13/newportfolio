@@ -1,7 +1,7 @@
-// Worker de polalco.com. Casi todo son assets estáticos de Astro; el Worker solo hace dos cosas:
-// 1. Sirve /, /alco y /dev en el idioma del navegador (castellano, catalán o inglés), sin redirigir.
+// Worker de polalco.com. Casi todo son assets estáticos de Astro; el Worker solo hace tres cosas:
+// 1. Sirve / en el idioma del navegador (castellano, catalán o inglés), sin redirigir.
 // 2. Sirve /alco.pdf y /cv.pdf y apunta cada descarga en Workers Analytics Engine.
-// 3. Redirige las rutas antiguas (/cv → /dev), igual que vercel.json.
+// 3. Redirige /alco, /dev y /cv (y con idioma) a su PDF, igual que vercel.json.
 import { DEFAULT_LANG, DOCS, NEGOTIATED, REDIRECTS, pickLang, type Doc, type DocId } from '../shared/site';
 
 interface Env {
@@ -24,7 +24,7 @@ export default {
     if (doc) return serveDoc(request, env, url, doc);
     // Con o sin barra final (/cv/), como Vercel con trailingSlash: false.
     const moved = REDIRECTS[url.pathname.replace(/(.)\/$/, '$1')];
-    if (moved) return Response.redirect(new URL(moved + url.search, url).href, 301);
+    if (moved) return Response.redirect(new URL(moved + url.search, url).href, 302);
     if (NEGOTIATED_PATHS.has(url.pathname)) return servePage(request, env, url);
     return env.ASSETS.fetch(request);
   },

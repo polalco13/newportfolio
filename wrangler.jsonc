@@ -8,9 +8,12 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    // El Worker elige el idioma de estas tres páginas, redirige /cv (y /xx/cv) a /dev y sirve y
+    // El Worker elige el idioma de /, redirige /alco, /dev y /cv (también con idioma) a su PDF y sirve y
     // cuenta los PDFs. Todo lo demás sale directamente de los assets.
-    "run_worker_first": ["/", "/alco", "/dev", "/cv", "/cv/", "/*/cv", "/*/cv/", "/alco.pdf", "/cv.pdf"]
+    "run_worker_first": [
+      "/", "/alco", "/alco/", "/*/alco", "/*/alco/", "/dev", "/dev/", "/*/dev", "/*/dev/",
+      "/cv", "/cv/", "/*/cv", "/*/cv/", "/alco.pdf", "/cv.pdf"
+    ]
   },
   // Una fila por descarga: documento, origen, ref, país e idioma. Sin IP ni cookies.
   "analytics_engine_datasets": [{ "binding": "DOWNLOADS", "dataset": "polalco_downloads" }],

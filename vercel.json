@@ -13,14 +13,24 @@
       "permanent": true
     },
     {
-      "source": "/cv",
-      "destination": "/dev",
-      "permanent": true
+      "source": "/alco",
+      "destination": "/alco.pdf",
+      "permanent": false
     },
     {
-      "source": "/:lang(es|ca|en)/cv",
-      "destination": "/:lang/dev",
-      "permanent": true
+      "source": "/:lang(es|ca|en)/alco",
+      "destination": "/alco.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/:page(dev|cv)",
+      "destination": "/cv.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/:lang(es|ca|en)/:page(dev|cv)",
+      "destination": "/cv.pdf",
+      "permanent": false
     }
   ],
   "rewrites": [
