@@ -28,7 +28,7 @@ import {
   WebGLRenderer,
 } from 'three';
 
-type Kind = 'ticket' | 'quote' | 'grade' | 'cover' | 'payment';
+type Kind = 'ticket' | 'chart' | 'quote' | 'grade' | 'cover' | 'payment';
 type Glyph = 'screen' | 'gate' | 'tables' | 'mail' | 'phone' | 'engine' | 'sheet' | 'file';
 
 const C = {
@@ -45,7 +45,7 @@ const ACCENT = '#0d7480';
 const MUTED = '#5d6b72';
 const FONT = '"Hanken Grotesk Variable", system-ui, sans-serif';
 
-const KINDS: Kind[] = ['ticket', 'quote', 'grade', 'payment', 'cover'];
+const KINDS: Kind[] = ['ticket', 'quote', 'grade', 'payment', 'cover', 'chart'];
 const GAP_OPEN = 1.05;
 const GAP_CLOSED = 0.15;
 const SLAB = { w: 3.1, h: 0.1, d: 2.2 };
@@ -171,6 +171,26 @@ const PAINT: Record<Kind, Painter> = {
     ctx.font = `600 ${w * 0.06}px ${FONT}`;
     ctx.fillText('is what you need to pass', w * 0.1, h * 0.93);
   },
+  // Una cifra de un panel de EcommGuard: título, variación y barras de doce meses (de ejemplo).
+  chart(ctx, w, h) {
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = ACCENT;
+    ctx.fillRect(0, 0, w, h * 0.07);
+    ctx.fillStyle = MUTED;
+    ctx.font = `500 ${h * 0.085}px ${FONT}`;
+    ctx.fillText('Sales this month', w * 0.07, h * 0.24);
+    ctx.fillStyle = INK;
+    ctx.font = `600 ${h * 0.2}px ${FONT}`;
+    ctx.fillText('+12%', w * 0.07, h * 0.47);
+    const bars = [0.42, 0.5, 0.46, 0.58, 0.55, 0.62, 0.6, 0.7, 0.66, 0.74, 0.8, 0.92];
+    const bw = (w * 0.86) / bars.length;
+    bars.forEach((b, i) => {
+      ctx.fillStyle = i === bars.length - 1 ? ACCENT : '#c9d5da';
+      const bh = h * 0.36 * b;
+      ctx.fillRect(w * 0.07 + i * bw, h * 0.92 - bh, bw * 0.62, bh);
+    });
+  },
   // La carátula de Batty: su color pinta la app, así que cambia en cada capa.
   cover(ctx, w, h, state) {
     const tones = [
@@ -240,6 +260,9 @@ function makeActor(kind: Kind): Actor {
   } else if (kind === 'payment') {
     size = [0.78, 1.5];
     px = [512, 984];
+  } else if (kind === 'chart') {
+    size = [1.25, 0.88];
+    px = [710, 500];
   } else if (kind === 'cover') {
     size = [1.3, 1.3];
     px = [640, 640];
@@ -551,6 +574,7 @@ export async function mountStage(root: HTMLElement): Promise<void> {
     [-1.05, -0.75, -0.3, 0.12],
     [0.15, -1.5, 0.8, -0.08],
     [1.15, -1.6, -0.4, 0.12],
+    [1.25, 1.55, -0.8, 0.1],
   ];
   const tmpQ = new Quaternion();
   const tmpE = new Euler(0, 0, 0, 'YXZ');

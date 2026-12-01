@@ -29,7 +29,7 @@ interface Layer {
 }
 interface Chapter {
   id: string;
-  kind: 'ticket' | 'quote' | 'grade' | 'cover' | 'payment';
+  kind: 'ticket' | 'chart' | 'quote' | 'grade' | 'cover' | 'payment';
   name: string;
   lede: string;
   role: string;
@@ -86,6 +86,47 @@ const chapters: Chapter[] = [
     ],
   },
   {
+    id: 'ecommguard',
+    kind: 'chart',
+    name: 'EcommGuard',
+    lede: 'The Etailers’ product: one executive dashboard per client company, pulling every tool it uses into a single report that refreshes on its own. Follow one figure from the client’s tools to the screen.',
+    role: 'Software Engineer at The Etailers',
+    stack: 'React · TypeScript · Supabase · Cloudflare Workers · GitHub Actions',
+    layers: [
+      {
+        name: 'Sources',
+        glyph: 'file',
+        text: 'Marketing automation, Magento and PrestaShop stores, LinkedIn exports, bank statements and ERP files, each read by its own importer.',
+      },
+      {
+        name: 'Pipelines',
+        glyph: 'engine',
+        text: 'Scheduled GitHub Actions rebuild each client’s data, run the tests and publish only if they pass. A drift test checks that what is published is exactly what the builder produces.',
+      },
+      {
+        name: 'Access',
+        glyph: 'gate',
+        text: 'Each dashboard runs on its own Cloudflare Worker and serves its data only to an account with access: roles, row-level security in Supabase and two-step verification.',
+      },
+      {
+        name: 'Dashboard',
+        glyph: 'screen',
+        text: 'One React template and one config file per client, with shared connectors, so a new client starts from what is already built. Every page exports to PDF.',
+      },
+      {
+        name: 'Watchdog',
+        glyph: 'phone',
+        text: 'A scheduled Worker checks every morning that each dashboard is fresh and locked, and emails the team when something changes.',
+      },
+    ],
+    who: 'I build and run the platform and every client dashboard, from the importers to the interface. Clients are not named here; a demo with synthetic data is available on request.',
+    figures: [
+      ['7', 'client dashboards in production'],
+      ['1,304', 'test cases in 178 files'],
+      ['11', 'scheduled workflows feeding the data'],
+    ],
+  },
+  {
     id: 'rental',
     kind: 'quote',
     name: 'Equipment rental',
@@ -119,7 +160,7 @@ const chapters: Chapter[] = [
         text: 'Serial-numbered units with QR labels, scanned at check-out and check-in. Damage found on return becomes an incident with photos.',
       },
     ],
-    who: 'All 37 commits are mine, written in three weeks. The pilot company has not loaded its inventory yet, so there are no usage figures. Still to do: a concurrency test with two connections, and CI.',
+    who: 'All 37 commits are mine. The pilot company has not loaded its inventory yet, so there are no usage figures. Still to do: a concurrency test with two connections, and CI.',
     figures: [
       ['379', 'pgTAP assertions in 15 files'],
       ['241', 'unit tests in 26 files'],
@@ -153,7 +194,7 @@ for update;`,
     id: 'gradetracker',
     kind: 'grade',
     name: 'GradeTracker',
-    lede: 'Tells university students in Catalonia what mark they still need to pass. Started in 2024, live at gradetracker.es. Follow one grade.',
+    lede: 'Tells university students in Catalonia what mark they still need to pass. Live at gradetracker.es. Follow one grade.',
     role: 'Author and maintainer',
     stack: 'Next.js · Supabase · OpenAI',
     layers: [
@@ -184,11 +225,11 @@ for update;`,
         text: 'The chat sees the same numbers, rounded down so a 4.996 is never called a pass. Five messages a day per address.',
       },
     ],
-    who: 'I started it in 2024 and Joan Solé joined for the current redesign. In November 2026 it moved from Firebase to Supabase and gained CI that runs lint, type checks, tests and a build.',
+    who: 'I built it, and Joan Solé did the current redesign. It moved from Firebase to Supabase and gained CI that runs lint, type checks, tests and a build.',
     figures: [
-      ['2024', 'first commit, still shipping'],
-      ['9', 'pull requests, CI on each since November 2026'],
       ['27', 'unit tests in 7 files'],
+      ['9', 'merged pull requests'],
+      ['3', 'tables, each locked by row-level security'],
     ],
     code: [
       {
@@ -235,10 +276,10 @@ const requiredAverage =
         text: 'SwiftData synced through iCloud between iPhone and Mac, with no account. Playlists import from a CSV, without the 100-song limit of a link.',
       },
     ],
-    who: 'Built as equals with Joan Solé, with no owner. Version 1.0 has been on the App Store since 30 November 2026.',
+    who: 'Built as equals with Joan Solé, with no owner. Version 1.0 is on the App Store.',
     link: { href: 'https://apps.apple.com/es/app/batty-reproductor-de-m%C3%BAsica/id6835457738', text: 'See it on the App Store' },
     figures: [
-      ['53', 'pull requests merged in its first eleven days'],
+      ['53', 'merged pull requests'],
       ['9 ms', 'to resume after a lock, from 300'],
       ['112', 'test cases in 21 files'],
     ],
@@ -281,17 +322,18 @@ const requiredAverage =
     figures: [
       ['238', 'tests, 199 also run on the Mac'],
       ['10', 'architecture decisions written down'],
-      ['23', 'versions in the changelog in 30 days'],
+      ['23', 'versions in the changelog'],
     ],
   },
 ];
 
 const ledger: [string, string, string, string, string][] = [
-  ['#bitllets', 'Bitllets.cat', 'Ticketing platform', '2026', 'ticket'],
-  ['#rental', 'Equipment rental', 'Multi-tenant SaaS', '2026', 'quote'],
-  ['#gradetracker', 'GradeTracker', 'Grades for students', '2024', 'grade'],
-  ['#batty', 'Batty', 'Music for iPhone and CarPlay', '2026', 'cover'],
-  ['#toctoc', 'TocToc', 'iPhone and Mac app', '2026', 'payment'],
+  ['#bitllets', 'Bitllets.cat', 'Ticketing platform', 'Co-founder', 'ticket'],
+  ['#ecommguard', 'EcommGuard', 'Client dashboards', 'Day job', 'chart'],
+  ['#rental', 'Equipment rental', 'Multi-tenant SaaS', 'Sole engineer', 'quote'],
+  ['#gradetracker', 'GradeTracker', 'Grades for students', 'Author', 'grade'],
+  ['#batty', 'Batty', 'Music for iPhone and CarPlay', 'Co-built', 'cover'],
+  ['#toctoc', 'TocToc', 'iPhone and Mac app', 'Co-built', 'payment'],
 ];
 
 const method: [string, string][] = [
@@ -327,7 +369,7 @@ const stopsOf = (c: Chapter) => {
 <Base
   lang="en"
   title="Pol Alcoverro · Full-stack engineer"
-  description="Five products followed end to end: a ticket, a quote, a grade, a song and a payment, from the interface to the database."
+  description="Six products followed end to end, from the interface to the database: a ticket, a dashboard figure, a quote, a grade, a song and a payment."
   canonical="/work"
   alternates={[]}
   ogImage="/og/dev-en.png"
@@ -357,6 +399,7 @@ const stopsOf = (c: Chapter) => {
           <div class="p p-ticket"><b>bitllets.cat</b><span>General admission · 1 ticket</span><strong>18,00 €</strong></div>
           <div class="p p-quote"><b>Quote</b><span>2 × Line array</span><span>8 × LED par</span><span>1 × Mixer</span><strong>441,00 €</strong></div>
           <div class="p p-grade"><span>Calculus II · final exam</span><strong>2,3</strong><span>is what you need to pass</span></div>
+          <div class="p p-chart"><b>Sales this month</b><strong>+12%</strong></div>
           <div class="p p-cover"><b>Now playing</b><span>batty</span></div>
           <div class="p p-pay"><b>TocToc</b><span>Bakery · card</span><strong>−3,40 €</strong></div>
         </div>
@@ -368,7 +411,7 @@ const stopsOf = (c: Chapter) => {
         <section class="hero" data-scene="hero" data-stop data-layer="-1">
           <h1>I build products end to end.</h1>
           <p class="lede">
-            Full-stack engineer in Barcelona. Five products follow, each told by one object that travels through
+            Full-stack engineer in Barcelona. Six products follow, each told by one object that travels through
             every layer of its system.
           </p>
           <p class="acts">

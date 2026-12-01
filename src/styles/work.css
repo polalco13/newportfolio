@@ -153,6 +153,16 @@ a {
   color: var(--frost);
   transform: rotate(5deg);
 }
+.poster .p-chart {
+  left: 66%;
+  top: 5%;
+  width: 27%;
+  aspect-ratio: 1.4;
+  transform: rotate(5deg);
+}
+.p-chart strong {
+  color: var(--accent);
+}
 .poster .p-cover {
   left: 70%;
   top: 68%;
