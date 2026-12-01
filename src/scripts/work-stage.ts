@@ -113,7 +113,7 @@ const PAINT: Record<Kind, Painter> = {
     ctx.fillStyle = INK;
     ctx.font = `600 ${h * 0.26}px ${FONT}`;
     ctx.fillText('18,00 €', w * 0.06, h * 0.8);
-    const status = ['In the basket', 'Paid', 'Stored', 'Signed', 'Valid at the door'][clamp(state, 0, 4)];
+    const status = ['Reserved', 'Paid', 'Stored', 'Signed', 'Valid at the door'][clamp(state, 0, 4)];
     ctx.font = `600 ${h * 0.085}px ${FONT}`;
     const tw = ctx.measureText(status).width;
     ctx.fillStyle = state >= 1 ? ACCENT : '#dfe6e9';
@@ -257,7 +257,9 @@ function makeActor(kind: Kind): Actor {
     mesh,
     size,
     state: -1,
-    repaint(state) {
+    repaint(wanted) {
+      // Solo la entrada cambia de dibujo con la capa; los demás se pintan una vez.
+      const state = kind === 'ticket' ? wanted : 0;
       if (state === actor.state) return;
       actor.state = state;
       PAINT[kind](ctx, px[0], px[1], state);
@@ -276,6 +278,10 @@ interface Slab {
   glyph: Object3D;
   label: HTMLElement;
   glow: number;
+  /** Lo último escrito en la etiqueta, para no tocar el DOM si no cambia. */
+  shown: boolean;
+  lit: boolean;
+  at: string;
 }
 interface Stack {
   id: string;
@@ -369,7 +375,7 @@ function makeStack(section: HTMLElement, labels: HTMLElement): Stack {
     const el = document.createElement('span');
     el.textContent = label;
     labels.append(el);
-    return { group: g, top, glyph: gl, label: el, glow: 0 };
+    return { group: g, top, glyph: gl, label: el, glow: 0, shown: false, lit: false, at: '' };
   });
   group.visible = false;
   return { id: section.dataset.scene!, kind: section.dataset.kind as Kind, group, slabs, presence: 0, open: 0, pos: -1 };
@@ -394,7 +400,9 @@ export async function mountStage(root: HTMLElement): Promise<void> {
 
   // Sin WebGL se queda el cartel estático; se pregunta antes para que three.js no llene la consola.
   const probe = document.createElement('canvas');
-  if (!probe.getContext('webgl2') && !probe.getContext('webgl')) return;
+  const gl = probe.getContext('webgl2') ?? probe.getContext('webgl');
+  if (!gl) return;
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
 
   let renderer: WebGLRenderer;
   try {
@@ -451,9 +459,12 @@ export async function mountStage(root: HTMLElement): Promise<void> {
       s.y = r.top + scrollY + Math.min(r.height, innerHeight) / 2;
     }
   };
-  new ResizeObserver(measure).observe(root);
+  // También la columna de lectura: si cambia de alto, las paradas se han movido.
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(root);
+  const column = document.getElementById('read');
+  if (column) sizes.observe(column);
   addEventListener('resize', measure);
-  addEventListener('load', measure);
   document.fonts?.ready.then(() => {
     measure();
     for (const a of actors) {
@@ -464,11 +475,8 @@ export async function mountStage(root: HTMLElement): Promise<void> {
   });
 
   // Dónde lee el visitante: el centro de la ventana, o el centro de lo que queda bajo el escenario en móvil.
-  const focusLine = () => {
-    const r = root.getBoundingClientRect();
-    const stacked = r.width > innerWidth * 0.9;
-    return scrollY + (stacked ? r.height + (innerHeight - r.height) * 0.45 : innerHeight * 0.5);
-  };
+  // Se calcula con lo medido en measure(): nada de leer el DOM en cada fotograma.
+  const focusLine = () => scrollY + (W > innerWidth * 0.9 ? H + (innerHeight - H) * 0.45 : innerHeight * 0.5);
 
   const target = { scene: 'hero', pos: -1 };
   let activeStop = -1;
@@ -497,9 +505,15 @@ export async function mountStage(root: HTMLElement): Promise<void> {
   };
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  // Solo el ratón: un dedo que hace scroll no debe empujar la cámara, ni nada con «reducir movimiento».
   addEventListener('pointermove', (e) => {
+    if (reduce || e.pointerType !== 'mouse') return;
     pointer.tx = (e.clientX / innerWidth) * 2 - 1;
     pointer.ty = (e.clientY / innerHeight) * 2 - 1;
+  });
+  document.documentElement.addEventListener('pointerleave', () => {
+    pointer.tx = 0;
+    pointer.ty = 0;
   });
 
   // Sitios de la portada, en unidades de mundo; se cierran si el escenario es estrecho.
@@ -522,7 +536,7 @@ export async function mountStage(root: HTMLElement): Promise<void> {
 
   let last = performance.now();
   let visible = true;
-  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(root);
+  new IntersectionObserver((entries) => (visible = entries[entries.length - 1].isIntersecting)).observe(root);
 
   const frame = (now: number) => {
     requestAnimationFrame(frame);
@@ -562,7 +576,11 @@ export async function mountStage(root: HTMLElement): Promise<void> {
         slab.glyph.traverse((o) => {
           if (o.userData.spin) o.rotation.y = t * o.userData.spin * (0.4 + slab.glow * 2.2);
         });
-        slab.label.classList.toggle('on', slab.glow > 0.5);
+        const lit = slab.glow > 0.5;
+        if (lit !== slab.lit) {
+          slab.lit = lit;
+          slab.label.classList.toggle('on', lit);
+        }
       });
       if (mine) focusY = stack.pos <= -1 || stack.pos >= stack.slabs.length - 0.5 ? 0.3 : lerp(slabY(stack, 0), slabY(stack, stack.slabs.length - 1), clamp(stack.pos / Math.max(1, stack.slabs.length - 1))) * 0.5;
     }
@@ -642,13 +660,20 @@ export async function mountStage(root: HTMLElement): Promise<void> {
     for (const stack of stacks)
       stack.slabs.forEach((slab) => {
         const show = stack.presence > 0.6 && stack.open > 0.55;
-        slab.label.style.opacity = show ? '1' : '0';
+        if (show !== slab.shown) {
+          slab.shown = show;
+          slab.label.style.opacity = show ? '1' : '0';
+        }
         if (!show) return;
         slab.group.getWorldPosition(tmpV);
         tmpV.x -= SLAB.w / 2;
         tmpV.z += SLAB.d / 2;
         tmpV.project(camera);
-        slab.label.style.transform = `translate(${((tmpV.x + 1) / 2) * W}px, ${((1 - tmpV.y) / 2) * H}px) translate(-12px, 10px)`;
+        const at = `translate(${Math.round(((tmpV.x + 1) / 2) * W - 12)}px, ${Math.round(((1 - tmpV.y) / 2) * H + 10)}px)`;
+        if (at !== slab.at) {
+          slab.at = at;
+          slab.label.style.transform = at;
+        }
       });
   };
   measure();
