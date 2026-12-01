@@ -5,7 +5,28 @@
 // Todo sale del DOM: cada <section data-scene data-kind data-layers="Etiqueta:glifo|…"> es una pila y
 // cada [data-stop data-layer="n"] es una parada (-1 = pila cerrada, el objeto encima). El scroll solo
 // decide entre qué dos paradas estamos; el resto es amortiguación, así que nada salta.
-import * as THREE from 'three';
+import {
+  BoxGeometry,
+  CanvasTexture,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  DirectionalLight,
+  Euler,
+  ExtrudeGeometry,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+  Quaternion,
+  SRGBColorSpace,
+  Scene,
+  Shape,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
 
 type Kind = 'ticket' | 'quote' | 'grade' | 'payment';
 type Glyph = 'screen' | 'gate' | 'tables' | 'mail' | 'phone' | 'engine' | 'sheet' | 'file';
@@ -40,13 +61,13 @@ const k = (dt: number, lambda: number) => 1 - Math.exp(-dt * lambda);
 
 // ── Texturas dibujadas ───────────────────────────────────────────────────────────────────────────
 
-function canvasTexture(w: number, h: number): { tex: THREE.CanvasTexture; ctx: CanvasRenderingContext2D } {
+function canvasTexture(w: number, h: number): { tex: CanvasTexture; ctx: CanvasRenderingContext2D } {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d')!;
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
   tex.anisotropy = 8;
   return { tex, ctx };
 }
@@ -176,7 +197,7 @@ const PAINT: Record<Kind, Painter> = {
 
 interface Actor {
   kind: Kind;
-  mesh: THREE.Object3D;
+  mesh: Object3D;
   repaint: (state: number) => void;
   state: number;
   /** Tamaño aproximado (ancho, alto) para colocarlo. */
@@ -184,8 +205,8 @@ interface Actor {
 }
 
 function makeActor(kind: Kind): Actor {
-  const side = new THREE.MeshStandardMaterial({ color: kind === 'payment' ? 0x16242a : 0xdfe6e9, roughness: 0.8 });
-  let mesh: THREE.Mesh;
+  const side = new MeshStandardMaterial({ color: kind === 'payment' ? 0x16242a : 0xdfe6e9, roughness: 0.8 });
+  let mesh: Mesh;
   let size: [number, number];
   let px: [number, number];
   if (kind === 'ticket') {
@@ -199,13 +220,13 @@ function makeActor(kind: Kind): Actor {
     px = [640, 862];
   }
   const { tex, ctx } = canvasTexture(px[0], px[1]);
-  const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.42 });
+  const face = new MeshStandardMaterial({ map: tex, roughness: 0.75, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.42 });
   const [w, h] = size;
   if (kind === 'ticket') {
     // Rectángulo con las dos muescas del talón.
     const r = 0.075;
     const nx = w * 0.225; // la matriz queda a la derecha
-    const s = new THREE.Shape();
+    const s = new Shape();
     s.moveTo(-w / 2, -h / 2);
     s.lineTo(nx - r, -h / 2);
     s.absarc(nx, -h / 2, r, Math.PI, 0, true);
@@ -215,7 +236,7 @@ function makeActor(kind: Kind): Actor {
     s.absarc(nx, h / 2, r, 0, Math.PI, true);
     s.lineTo(-w / 2, h / 2);
     s.closePath();
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: false, curveSegments: 12 });
+    const geo = new ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: false, curveSegments: 12 });
     geo.translate(0, 0, -0.0175);
     // Las tapas llevan como UV las coordenadas de la forma: se pasan a 0–1 y se da la vuelta a la trasera.
     const uv = geo.attributes.uv;
@@ -226,10 +247,10 @@ function makeActor(kind: Kind): Actor {
       const u = pos.getX(i) / w + 0.5;
       uv.setXY(i, nor.getZ(i) > 0 ? u : 1 - u, pos.getY(i) / h + 0.5);
     }
-    mesh = new THREE.Mesh(geo, [face, side]);
+    mesh = new Mesh(geo, [face, side]);
   } else {
-    const geo = new THREE.BoxGeometry(w, h, kind === 'payment' ? 0.09 : 0.025);
-    mesh = new THREE.Mesh(geo, [side, side, side, side, face, side]);
+    const geo = new BoxGeometry(w, h, kind === 'payment' ? 0.09 : 0.025);
+    mesh = new Mesh(geo, [side, side, side, side, face, side]);
   }
   const actor: Actor = {
     kind,
@@ -250,28 +271,28 @@ function makeActor(kind: Kind): Actor {
 // ── Pilas: las capas de cada sistema ─────────────────────────────────────────────────────────────
 
 interface Slab {
-  group: THREE.Group;
-  top: THREE.MeshStandardMaterial;
-  glyph: THREE.Object3D;
+  group: Group;
+  top: MeshStandardMaterial;
+  glyph: Object3D;
   label: HTMLElement;
   glow: number;
 }
 interface Stack {
   id: string;
   kind: Kind;
-  group: THREE.Group;
+  group: Group;
   slabs: Slab[];
   presence: number;
   open: number;
   pos: number;
 }
 
-const mat = (color: number, rough = 0.85) => new THREE.MeshStandardMaterial({ color, roughness: rough });
+const mat = (color: number, rough = 0.85) => new MeshStandardMaterial({ color, roughness: rough });
 
-function makeGlyph(glyph: Glyph): THREE.Object3D {
-  const g = new THREE.Group();
+function makeGlyph(glyph: Glyph): Object3D {
+  const g = new Group();
   const box = (w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+    const m = new Mesh(new BoxGeometry(w, h, d), mat(color));
     m.position.set(x, y + h / 2, z);
     g.add(m);
     return m;
@@ -296,7 +317,7 @@ function makeGlyph(glyph: Glyph): THREE.Object3D {
       break;
     case 'mail': {
       box(1.2, 0.07, 0.8, C.paper);
-      const flap = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.02, 3), mat(C.soft));
+      const flap = new Mesh(new ConeGeometry(0.62, 0.02, 3), mat(C.soft));
       flap.position.set(0, 0.085, -0.12);
       flap.scale.set(1, 1, 0.62);
       flap.rotation.y = Math.PI;
@@ -312,7 +333,7 @@ function makeGlyph(glyph: Glyph): THREE.Object3D {
     }
     case 'engine':
       for (const [r, x, z] of [[0.42, -0.45, 0], [0.3, 0.28, 0.28], [0.22, 0.42, -0.3]] as const) {
-        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.12, 10), mat(r > 0.4 ? C.active : C.soft));
+        const cyl = new Mesh(new CylinderGeometry(r, r, 0.12, 10), mat(r > 0.4 ? C.active : C.soft));
         cyl.position.set(x, 0.06, z);
         cyl.userData.spin = r > 0.4 ? 0.5 : -0.9;
         g.add(cyl);
@@ -331,14 +352,14 @@ function makeGlyph(glyph: Glyph): THREE.Object3D {
 }
 
 function makeStack(section: HTMLElement, labels: HTMLElement): Stack {
-  const group = new THREE.Group();
+  const group = new Group();
   const defs = (section.dataset.layers ?? '').split('|').filter(Boolean);
   const slabs: Slab[] = defs.map((def) => {
     const [label, glyph = 'tables'] = def.split(':');
     const top = mat(C.slab);
     const sideM = mat(C.slabSide);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(SLAB.w, SLAB.h, SLAB.d), [sideM, sideM, top, sideM, sideM, sideM]);
-    const g = new THREE.Group();
+    const body = new Mesh(new BoxGeometry(SLAB.w, SLAB.h, SLAB.d), [sideM, sideM, top, sideM, sideM, sideM]);
+    const g = new Group();
     g.add(body);
     const gl = makeGlyph(glyph as Glyph);
     gl.position.set(0.7, SLAB.h / 2, -0.4);
@@ -363,32 +384,50 @@ interface Stop {
   y: number;
 }
 
-export function mountStage(root: HTMLElement): void {
+/** Deja pasar un turno: el arranque va en trozos cortos para no bloquear la página. */
+const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
+
+export async function mountStage(root: HTMLElement): Promise<void> {
   const canvas = root.querySelector('canvas')!;
   const labels = root.querySelector<HTMLElement>('.stage-labels')!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let renderer: THREE.WebGLRenderer;
+  // Sin WebGL se queda el cartel estático; se pregunta antes para que three.js no llene la consola.
+  const probe = document.createElement('canvas');
+  if (!probe.getContext('webgl2') && !probe.getContext('webgl')) return;
+
+  let renderer: WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   } catch {
     return; // sin WebGL se queda el cartel estático del CSS
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(C.ground);
 
-  const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x33505c, 1.5));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.1);
+  const scene = new Scene();
+  scene.add(new HemisphereLight(0xffffff, 0x33505c, 1.5));
+  const sun = new DirectionalLight(0xffffff, 2.1);
   sun.position.set(3, 6, 5);
   scene.add(sun);
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
+  const camera = new PerspectiveCamera(30, 1, 0.1, 80);
 
-  const actors = KINDS.map(makeActor);
-  for (const a of actors) scene.add(a.mesh);
+  await breathe();
+  const actors: Actor[] = [];
+  for (const kind of KINDS) {
+    const a = makeActor(kind);
+    actors.push(a);
+    scene.add(a.mesh);
+    await breathe();
+  }
   const sections = [...document.querySelectorAll<HTMLElement>('[data-scene][data-layers]')];
-  const stacks = sections.map((s) => makeStack(s, labels));
-  for (const s of stacks) scene.add(s.group);
+  const stacks: Stack[] = [];
+  for (const section of sections) {
+    const s = makeStack(section, labels);
+    stacks.push(s);
+    scene.add(s.group);
+    await breathe();
+  }
 
   const stops: Stop[] = [...document.querySelectorAll<HTMLElement>('[data-stop]')].map((el) => ({
     el,
@@ -470,13 +509,13 @@ export function mountStage(root: HTMLElement): void {
     [-1.05, -0.75, -0.3, 0.12],
     [0.45, -1.45, 0.8, -0.08],
   ];
-  const tmpQ = new THREE.Quaternion();
-  const tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
-  const tmpV = new THREE.Vector3();
-  const tmpC = new THREE.Color();
-  const colSlab = new THREE.Color(C.slab);
-  const colActive = new THREE.Color(C.active);
-  const look = new THREE.Vector3();
+  const tmpQ = new Quaternion();
+  const tmpE = new Euler(0, 0, 0, 'YXZ');
+  const tmpV = new Vector3();
+  const tmpC = new Color();
+  const colSlab = new Color(C.slab);
+  const colActive = new Color(C.active);
+  const look = new Vector3();
   const cam = { y: 0, hero: 1 };
 
   const slabY = (stack: Stack, i: number) => ((stack.slabs.length - 1) / 2 - i) * lerp(GAP_CLOSED, GAP_OPEN, stack.open);
@@ -613,6 +652,8 @@ export function mountStage(root: HTMLElement): void {
       });
   };
   measure();
+  // Los programas se compilan sin parar el hilo; las pilas van ocultas pero comparten los de los objetos.
+  await renderer.compileAsync(scene, camera).catch(() => {});
   root.classList.add('live');
   requestAnimationFrame(frame);
 }
