@@ -36,6 +36,8 @@ interface Chapter {
   stack: string;
   layers: Layer[];
   who: string;
+  /** Un enlace público al producto, si lo hay. */
+  link?: { href: string; text: string };
   figures: [string, string][];
   /** Código real del repositorio, tal cual. Solo de los repos que son míos. */
   code?: { file: string; text: string }[];
@@ -233,7 +235,8 @@ const requiredAverage =
         text: 'SwiftData synced through iCloud between iPhone and Mac, with no account. Playlists import from a CSV, without the 100-song limit of a link.',
       },
     ],
-    who: 'Built as equals with Joan Solé, with no owner. It is not on the App Store yet: playing YouTube in the background and the rights to the lyrics are still open questions.',
+    who: 'Built as equals with Joan Solé, with no owner. Version 1.0 has been on the App Store since 30 November 2026.',
+    link: { href: 'https://apps.apple.com/es/app/batty-reproductor-de-m%C3%BAsica/id6835457738', text: 'See it on the App Store' },
     figures: [
       ['53', 'pull requests merged in its first eleven days'],
       ['9 ms', 'to resume after a lock, from 300'],
@@ -448,7 +451,17 @@ const stopsOf = (c: Chapter) => {
                       </div>
                     ))}
                   </dl>
-                  <p class="who">{c.who}</p>
+                  <p class="who">
+                    {c.who}
+                    {c.link && (
+                      <>
+                        {' '}
+                        <a class="out" href={c.link.href}>
+                          {c.link.text}
+                        </a>
+                      </>
+                    )}
+                  </p>
                   {c.code && (
                     <details class="code">
                       <summary>See the code</summary>

@@ -417,6 +417,11 @@ h3 {
   margin-top: 22px;
   max-width: 46ch;
 }
+.who .out {
+  font-weight: 600;
+  color: var(--accent);
+  text-underline-offset: 4px;
+}
 
 .code {
   margin-top: 18px;
