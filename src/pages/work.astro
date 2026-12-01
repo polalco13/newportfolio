@@ -1,0 +1,134 @@
+---
+// /work: el portafolio de ingeniería, en inglés. Media pantalla es un escenario 3D fijo (work-stage.ts)
+// y la otra media, la columna de lectura. PROTOTIPO: portada y el capítulo de Bitllets; los textos son
+// provisionales hasta contrastarlos con docs/work/evidence/. No se publica (noindex, sin enlaces).
+import Base from '../layouts/Base.astro';
+import { LINKS } from '../content/copy';
+import '../styles/work.css';
+
+const mail = `mailto:${LINKS.email}?subject=${encodeURIComponent('Your portfolio')}`;
+---
+
+<Base
+  lang="en"
+  title="Pol Alcoverro · Full-stack engineer"
+  description="Four products followed end to end: a ticket, a quote, a grade and a payment, from the interface to the database."
+  canonical="/work"
+  alternates={[]}
+  ogImage="/og/dev-en.png"
+  ogLocale="en_US"
+  theme="day"
+  noindex
+>
+  <a class="skip" href="#read">Skip to content</a>
+  <div class="split">
+    <aside class="stage" id="stage" aria-hidden="true">
+      <canvas></canvas>
+      <div class="stage-labels"></div>
+    </aside>
+
+    <main class="read" id="read">
+      <header class="bar">
+        <a class="mark" href="/work">Pol Alcoverro</a>
+        <nav aria-label="Sections">
+          <a href="#bitllets">Work</a>
+          <a href="#contact">Contact</a>
+          <a class="cv" href="/cv.pdf">CV</a>
+        </nav>
+      </header>
+
+      <section class="hero" data-scene="hero" data-stop data-layer="-1">
+        <h1>I build products end to end.</h1>
+        <p class="lede">
+          Full-stack engineer in Barcelona. Below are four systems I have built or co-built. Scroll, and one real
+          object from each travels through every layer of its stack.
+        </p>
+        <p class="acts">
+          <a class="btn" href={mail}>Email me</a>
+          <a class="plain" href="#bitllets">Follow the ticket</a>
+        </p>
+      </section>
+
+      <section
+        class="chapter"
+        id="bitllets"
+        data-scene="bitllets"
+        data-kind="ticket"
+        data-layers="Storefront:screen|Payment:gate|Database:tables|Email:mail|Door:phone"
+      >
+        <div class="step intro" data-stop data-layer="-1">
+          <h2>Bitllets.cat</h2>
+          <p class="lede">
+            A ticketing platform for venues and promoters, co-founded with Joan Solé. Follow one ticket from the
+            basket to the door.
+          </p>
+        </div>
+        <div class="step" data-stop data-layer="0">
+          <h3>It starts in the venue's own shop.</h3>
+          <p>
+            Each organisation sells under its own brand from one Next.js app, in Catalan and Spanish. The ticket
+            is only a line in a basket here.
+          </p>
+        </div>
+        <div class="step" data-stop data-layer="1">
+          <h3>The venue's bank takes the money.</h3>
+          <p>
+            Every organiser plugs in its own Redsys terminal, so the platform never holds the cash. The signed
+            notification from the bank is what marks the order as paid.
+          </p>
+        </div>
+        <div class="step" data-stop data-layer="2">
+          <h3>Postgres decides who can see it.</h3>
+          <p>
+            The order lands in Supabase with row-level security on every table. One organisation cannot read
+            another's sales, whatever the app code asks for.
+          </p>
+        </div>
+        <div class="step" data-stop data-layer="3">
+          <h3>Then it becomes a signed code.</h3>
+          <p>
+            Postgres signs each ticket with a key that never leaves the database. The QR carries that signature
+            and reaches the buyer by email as a PDF.
+          </p>
+        </div>
+        <div class="step" data-stop data-layer="4">
+          <h3>At the door it works with no signal.</h3>
+          <p>
+            The Expo door app keeps a list of valid tickets on the phone, with no personal data. Without coverage
+            it gives a verdict from that list and hands the scans in later; the server keeps the last word.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="chapter"
+        id="rental"
+        data-scene="rental"
+        data-kind="quote"
+        data-layers="Widget:screen|Pricing:engine|Availability:tables|Quote:sheet|Warehouse:phone"
+      >
+        <div class="step intro" data-stop data-layer="-1">
+          <h2>Equipment rental</h2>
+          <p class="lede">
+            A multi-tenant platform for companies that rent sound and lighting. Next, follow one quote from a
+            customer's click to the van.
+          </p>
+        </div>
+      </section>
+
+      <section class="close" id="contact" data-scene="hero" data-stop data-layer="-1">
+        <h2>Two more to come.</h2>
+        <p class="lede">GradeTracker and TocToc are next in this prototype. Until then, write to me.</p>
+        <p class="acts"><a class="btn" href={mail}>Email me</a></p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // three.js no entra en la primera pintura: el texto es lo primero y el escenario llega después.
+    const stage = document.getElementById('stage');
+    const start = () => import('../scripts/work-stage').then((m) => stage && m.mountStage(stage));
+    if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1200 });
+    else setTimeout(start, 200);
+  </script>
+</Base>

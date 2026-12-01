@@ -1,0 +1,269 @@
+/* /work — «The split stage»: escenario fijo y columna de lectura. Paleta «Frost and slate». */
+:root {
+  --bg: #f7f9fa;
+  --surface: #ecf0f2;
+  --ink: #1f3038;
+  --muted: #5d6b72;
+  --accent: #0d7480;
+  --accent-ink: #ffffff;
+  --stage: #1f3038;
+  --frost: #f7f9fa;
+  --pad: clamp(24px, 5vw, 72px);
+  --t-display: clamp(44px, 5.4vw, 84px);
+  --t-head: clamp(28px, 2.6vw, 40px);
+  --t-lede: clamp(19px, 1.5vw, 22px);
+  --t-body: 17px;
+  --t-small: 15px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  font-size: var(--t-body);
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+/* Base.astro pinta el cuerpo de noche para el vestíbulo: aquí manda el papel. */
+html body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 16px;
+  top: 16px;
+  z-index: 10;
+  background: var(--ink);
+  color: var(--frost);
+  padding: 10px 14px;
+}
+
+/* ── El reparto ─────────────────────────────────────────────────────────────── */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+}
+.stage {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  background: var(--stage);
+  overflow: hidden;
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.stage.live canvas {
+  opacity: 1;
+}
+.stage-labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: #a9bac1;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity 0.3s ease,
+    color 0.3s ease;
+  will-change: transform;
+}
+.stage-labels span.on {
+  color: var(--frost);
+}
+.read {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0 var(--pad);
+  min-width: 0;
+}
+
+/* ── Barra ──────────────────────────────────────────────────────────────────── */
+.bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 0;
+}
+.bar a {
+  text-decoration: none;
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+.bar .mark {
+  font-size: var(--t-body);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.bar nav {
+  display: flex;
+  gap: 24px;
+}
+.bar nav a:hover,
+.plain:hover {
+  color: var(--accent);
+}
+
+/* ── Portada ────────────────────────────────────────────────────────────────── */
+.hero {
+  min-height: calc(100svh - 84px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 12svh;
+}
+h1 {
+  font-size: var(--t-display);
+  font-weight: 620;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  max-width: 9ch;
+}
+.lede {
+  font-size: var(--t-lede);
+  line-height: 1.45;
+  max-width: 34ch;
+  margin-top: 28px;
+}
+.acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin-top: 36px;
+}
+.btn {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 15px 26px;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+.btn:hover {
+  background: #0a5f69;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.plain {
+  font-weight: 600;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+}
+
+/* ── Capítulos ──────────────────────────────────────────────────────────────── */
+.chapter {
+  padding-top: 8svh;
+}
+.step {
+  min-height: 82svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 40ch;
+  color: var(--muted);
+  transition: color 0.35s ease;
+}
+.step.on,
+.step.intro {
+  color: var(--ink);
+}
+h2 {
+  font-size: var(--t-display);
+  font-weight: 620;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+h3 {
+  font-size: var(--t-head);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  max-width: 16ch;
+}
+.step p:not(.lede) {
+  margin-top: 18px;
+}
+.close {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ── Teléfono: el escenario arriba, fijo, y la lectura pasa por debajo ──────── */
+@media (max-width: 860px) {
+  .split {
+    display: block;
+  }
+  .stage {
+    height: 46svh;
+    z-index: 2;
+  }
+  .hero {
+    min-height: 54svh;
+    padding: 0 0 6svh;
+    justify-content: flex-start;
+  }
+  h1,
+  h2 {
+    font-size: clamp(38px, 11vw, 56px);
+  }
+  .step {
+    min-height: 62svh;
+    justify-content: flex-start;
+    padding-top: 6svh;
+  }
+  .close {
+    min-height: 54svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .stage canvas,
+  .step,
+  .btn {
+    transition: none;
+  }
+}
