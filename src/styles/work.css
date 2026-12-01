@@ -9,9 +9,9 @@
   --stage: #1f3038;
   --frost: #f7f9fa;
   --pad: clamp(24px, 5vw, 72px);
-  --t-display: clamp(44px, 5.4vw, 84px);
+  --t-display: clamp(40px, 4.4vw, 68px);
   --t-head: clamp(28px, 2.6vw, 40px);
-  --t-lede: clamp(19px, 1.5vw, 22px);
+  --t-lede: 21px;
   --t-body: 17px;
   --t-small: 15px;
 }
@@ -117,7 +117,12 @@ a {
   align-items: baseline;
   justify-content: space-between;
   gap: 24px;
-  padding: 28px 0;
+  padding: 28px var(--pad);
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: 46%;
 }
 .bar a {
   text-decoration: none;
@@ -125,6 +130,7 @@ a {
   font-weight: 500;
 }
 .bar .mark {
+  white-space: nowrap;
   font-size: var(--t-body);
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -140,18 +146,18 @@ a {
 
 /* ── Portada ────────────────────────────────────────────────────────────────── */
 .hero {
-  min-height: calc(100svh - 84px);
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-bottom: 12svh;
+  padding: 96px 0 6svh;
 }
 h1 {
   font-size: var(--t-display);
   font-weight: 620;
   line-height: 0.98;
   letter-spacing: -0.035em;
-  max-width: 9ch;
+  text-wrap: balance;
 }
 .lede {
   font-size: var(--t-lede);
@@ -199,11 +205,13 @@ h1 {
   flex-direction: column;
   justify-content: center;
   max-width: 40ch;
+}
+.step h3 {
   color: var(--muted);
   transition: color 0.35s ease;
 }
-.step.on,
-.step.intro {
+.step.on h3,
+.step.who h3 {
   color: var(--ink);
 }
 h2 {
@@ -240,12 +248,20 @@ h3 {
   }
   .hero {
     min-height: 54svh;
-    padding: 0 0 6svh;
+    padding: 28px 0 6svh;
     justify-content: flex-start;
+  }
+  .bar {
+    position: static;
+    width: auto;
+    padding: 18px var(--pad);
+  }
+  .bar nav {
+    gap: 18px;
   }
   h1,
   h2 {
-    font-size: clamp(38px, 11vw, 56px);
+    font-size: clamp(34px, 9.4vw, 56px);
   }
   .step {
     min-height: 62svh;
@@ -262,8 +278,461 @@ h3 {
     scroll-behavior: auto;
   }
   .stage canvas,
-  .step,
+  .step h3,
   .btn {
     transition: none;
+  }
+}
+
+/* ── Lista de la portada ────────────────────────────────────────────────────── */
+.ledger,
+.jobs {
+  list-style: none;
+  padding: 0;
+  margin: 56px 0 0;
+  max-width: 520px;
+}
+.ledger a,
+.jobs li {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 11px 0;
+  text-decoration: none;
+  font-size: var(--t-small);
+}
+.ledger .n,
+.jobs .n {
+  font-size: var(--t-body);
+  font-weight: 600;
+}
+.ledger .w,
+.ledger .y,
+.jobs .w,
+.jobs .y {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ledger a {
+  transition:
+    color 0.15s ease,
+    transform 0.2s ease;
+}
+.ledger a:hover,
+.ledger a:focus-visible {
+  color: var(--accent);
+  transform: translateX(6px);
+}
+.ledger a:hover .w,
+.ledger a:hover .y {
+  color: var(--accent);
+}
+
+/* ── Dentro de un capítulo ──────────────────────────────────────────────────── */
+.role {
+  margin-top: 20px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.step.who {
+  color: var(--ink);
+  max-width: 44ch;
+}
+.figures {
+  margin: 36px 0 0;
+  display: grid;
+  gap: 18px;
+}
+.figures div {
+  display: grid;
+  grid-template-columns: 3.4em 1fr;
+  gap: 22px;
+  align-items: baseline;
+}
+.figures dt {
+  font-size: var(--t-head);
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.figures dd {
+  margin: 0;
+}
+.code {
+  margin: 26px 0 0;
+  max-width: none;
+}
+.code pre {
+  margin: 0;
+  padding: 20px 22px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow-x: auto;
+  font:
+    13.5px/1.6 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  tab-size: 2;
+}
+.code figcaption,
+.shots figcaption {
+  margin-top: 10px;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+
+/* La calculadora: la fórmula de GradeTracker, con dos notas que se mueven con el pulgar. */
+.calc {
+  margin-top: 26px;
+  padding: 24px;
+  background: var(--ink);
+  color: var(--frost);
+  display: grid;
+  gap: 18px;
+}
+.calc label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  font-size: var(--t-small);
+}
+.calc output {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.calc input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: #36b8c6;
+  cursor: pointer;
+}
+.calc .verdict {
+  margin: 4px 0 0;
+  font-size: var(--t-lede);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: #7fdbe6;
+}
+.calc .verdict.bad {
+  color: #ffb4a3;
+}
+
+/* ── Secciones a todo el ancho ──────────────────────────────────────────────── */
+.field {
+  padding: clamp(96px, 14vw, 200px) var(--pad);
+  position: relative;
+  z-index: 3;
+  background: var(--bg);
+}
+.field.dark {
+  background: var(--stage);
+  color: var(--frost);
+}
+.field.tone {
+  background: var(--surface);
+}
+.wide {
+  max-width: 1320px;
+  margin: 0 auto;
+}
+.wide.two {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+.field h2 {
+  max-width: 12ch;
+}
+.method .say {
+  font-size: var(--t-head);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  margin-top: 44px;
+}
+.method .say:first-child {
+  margin-top: 0;
+}
+.method p:not(.say) {
+  margin-top: 10px;
+  max-width: 44ch;
+  color: #c3d0d5;
+}
+.method .ai {
+  margin-top: 64px;
+  padding: 26px 28px;
+  background: #2d4550;
+  color: var(--frost);
+  font-size: var(--t-lede);
+  line-height: 1.4;
+  max-width: 34ch;
+}
+
+.shots {
+  margin-top: clamp(40px, 6vw, 88px);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 48px) clamp(16px, 2.4vw, 40px);
+  align-items: start;
+}
+.shots figure {
+  margin: 0;
+}
+.shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--surface);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.shots figure:hover img {
+  transform: scale(1.012);
+}
+.shots a {
+  color: var(--ink);
+  font-weight: 600;
+}
+.s-a {
+  grid-column: 1 / span 8;
+}
+.s-b {
+  grid-column: 10 / span 3;
+  grid-row: span 2;
+  margin-top: 12vh !important;
+}
+.s-c {
+  grid-column: 1 / span 5;
+}
+.s-d {
+  grid-column: 6 / span 4;
+  margin-top: 8vh !important;
+}
+
+.wideish {
+  max-width: 44ch;
+  margin-top: 0;
+}
+.jobs {
+  max-width: none;
+  margin-top: 48px;
+}
+.jobs li {
+  grid-template-columns: 1.2fr 1.2fr auto;
+}
+.names {
+  margin-top: clamp(72px, 10vw, 140px);
+}
+.cols {
+  columns: 3;
+  column-gap: 32px;
+}
+.cols ul {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  break-inside: avoid;
+  font-size: var(--t-lede);
+  line-height: 1.5;
+}
+.cols .kind {
+  color: var(--muted);
+}
+
+.letter {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.letter .face {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  margin-bottom: 28px;
+}
+.letter p {
+  margin-top: 1.55em;
+}
+.letter p:first-of-type {
+  margin-top: 0;
+}
+.letter .sign {
+  font-size: var(--t-lede);
+  font-style: italic;
+  margin-top: 40px;
+}
+.letter .signrole {
+  margin-top: 4px;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+
+.ask {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.prompt {
+  font-size: var(--t-head);
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.prompt span {
+  display: block;
+  color: var(--muted);
+}
+.fieldbox {
+  position: relative;
+  margin-top: 28px;
+}
+.fieldbox input[type='text'] {
+  width: 100%;
+  height: 64px;
+  padding: 0 68px 0 20px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.fieldbox input[type='text']:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.fieldbox button {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.fieldbox button:hover {
+  transform: translateX(3px);
+}
+.fieldbox button:active {
+  transform: scale(0.94);
+}
+.next {
+  margin-top: 16px;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.reach {
+  margin: 72px 0 0;
+  display: grid;
+  gap: 12px;
+  font-size: var(--t-small);
+}
+.reach div {
+  display: grid;
+  grid-template-columns: 9ch 1fr;
+}
+.reach dt {
+  color: var(--muted);
+}
+.reach dd {
+  margin: 0;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px; /* taste-skill-ignore: texto solo para lectores de pantalla */
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 24px;
+  align-items: baseline;
+  padding: 30svh var(--pad) 30px;
+  font-size: var(--t-small);
+  color: var(--muted);
+  background: var(--bg);
+  position: relative;
+  z-index: 3;
+}
+.foot nav {
+  display: flex;
+  gap: 24px;
+}
+.foot a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.foot .r {
+  text-align: right;
+}
+
+/* ── Entrada de las partes de cada sección ──────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .js .rise {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--i, 0) * 75ms);
+  }
+  .js .rise.in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .ledger a,
+  .jobs li {
+    grid-template-columns: 1fr auto;
+  }
+  .ledger .w,
+  .jobs .w {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .wide.two {
+    grid-template-columns: 1fr;
+  }
+  .shots {
+    grid-template-columns: 1fr;
+  }
+  .shots figure {
+    grid-column: 1 / -1;
+    margin-top: 0 !important;
+  }
+  .s-b {
+    max-width: 62%;
+  }
+  .cols {
+    columns: 2;
+    column-gap: 20px;
+  }
+  .cols ul {
+    font-size: var(--t-body);
+  }
+  .foot {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-top: 20svh;
+  }
+  .foot nav {
+    flex-wrap: wrap;
+  }
+  .foot .r {
+    text-align: left;
   }
 }

@@ -1,12 +1,240 @@
 ---
 // /work: el portafolio de ingeniería, en inglés. Media pantalla es un escenario 3D fijo (work-stage.ts)
-// y la otra media, la columna de lectura. PROTOTIPO: portada y el capítulo de Bitllets; los textos son
-// provisionales hasta contrastarlos con docs/work/evidence/. No se publica (noindex, sin enlaces).
+// y la otra media, la columna de lectura; después, secciones a todo el ancho. Cada dato sale de
+// docs/work/evidence/ (hechos comprobados en los repos). No se publica todavía: noindex y sin enlaces.
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { LINKS } from '../content/copy';
 import '../styles/work.css';
+import shotBitllets from '../work/shots/bitllets.jpg';
+import shotRental from '../work/shots/rental.jpg';
+import shotGrade from '../work/shots/gradetracker.jpg';
+import shotToctoc from '../work/shots/toctoc.png';
+import portrait from '../work/shots/retrato.jpg';
 
-const mail = `mailto:${LINKS.email}?subject=${encodeURIComponent('Your portfolio')}`;
+const mail = `mailto:${LINKS.email}`;
+
+interface Step {
+  h: string;
+  p: string;
+  /** Código real del repositorio, tal cual. */
+  code?: { file: string; lang: string; text: string };
+  live?: 'grade';
+}
+interface Chapter {
+  id: string;
+  kind: 'ticket' | 'quote' | 'grade' | 'payment';
+  name: string;
+  lede: string;
+  role: string;
+  layers: string;
+  steps: Step[];
+  who: string;
+  figures: [string, string][];
+}
+
+const chapters: Chapter[] = [
+  {
+    id: 'bitllets',
+    kind: 'ticket',
+    name: 'Bitllets.cat',
+    lede: 'A ticketing platform for clubs, wineries and promoters, live at bitllets.cat. Follow one ticket from the basket to the door.',
+    role: 'Co-founder, with Joan Solé',
+    layers: 'Storefront:screen|Payment:gate|Database:tables|Email:mail|Door:phone',
+    steps: [
+      {
+        h: "It starts in the venue's own shop.",
+        p: 'Each organisation sells under its own brand from one Next.js app, in Catalan and Spanish. Here the ticket is only a line in a basket.',
+      },
+      {
+        h: "The venue's bank takes the money.",
+        p: "Every organiser connects its own Redsys terminal, so the platform never holds the cash. A payment only counts when the bank's notification verifies under that organisation's key.",
+      },
+      {
+        h: 'Postgres decides who can see it.',
+        p: 'The order lands in Supabase, where all 62 tables have row-level security. A test compares the live policies with a reviewed list, so a new table cannot ship open.',
+      },
+      {
+        h: 'Then it becomes a signed code.',
+        p: 'Postgres signs each ticket with a key that never leaves the database. The QR carries that signature and reaches the buyer by email as a PDF.',
+      },
+      {
+        h: 'At the door it works with no signal.',
+        p: 'The door app keeps a list of valid tickets on the phone, with no personal data. Offline it gives a verdict from that list and hands the scans in later; the server keeps the last word.',
+      },
+    ],
+    who: 'Joan wrote most of this system: the payments, the signing and the door. My code is in the web app: password recovery that never reveals whether an address has an account, a fix for the Redsys key field and the labels of the audit log. I share the product decisions with him.',
+    figures: [
+      ['62', 'tables, every one behind row-level security'],
+      ['98', 'test files, 63 of them against a real database'],
+      ['123', 'pull requests merged by version 0.25'],
+    ],
+  },
+  {
+    id: 'rental',
+    kind: 'quote',
+    name: 'Equipment rental',
+    lede: 'A platform for companies that rent sound and lighting for events. Follow one quote from a customer’s click to the van.',
+    role: 'Sole engineer, co-founded with a partner from the trade',
+    layers: 'Widget:screen|Pricing:engine|Availability:tables|Deposit:sheet|Warehouse:phone',
+    steps: [
+      {
+        h: "A customer asks on the company's site.",
+        p: 'Each rental company embeds a widget in its own website. The customer picks dates and equipment and reads a firm price straight away, in that company’s branding.',
+      },
+      {
+        h: 'The price is counted in whole cents.',
+        p: 'One pricing package runs in the widget and on the server, so both always agree. The server recalculates every quote and never accepts a total sent by the browser.',
+        code: {
+          file: 'packages/core/src/pricing.ts',
+          lang: 'ts',
+          text: `/** El porcentaje en centésimas enteras (33,3 % → 3330), para calcular sin coma flotante. */
+const bp = (pct: number) => Math.round(pct * 100);
+/** n / d redondeado al entero, la mitad hacia arriba. Solo para n ≥ 0. */
+const divHalfUp = (n: number, d: number) => Math.floor((n + d / 2) / d);
+
+export const percentOf = (amount: Cents, pct: number): Cents =>
+  divHalfUp(amount * bp(pct), 10_000);`,
+        },
+      },
+      {
+        h: 'The busiest day decides what is free.',
+        p: 'Free units are the usable stock minus the busiest single day in the range. Asking for a quote reserves nothing, so fake requests cannot empty the warehouse.',
+      },
+      {
+        h: 'Paying the deposit makes it firm.',
+        p: 'One Postgres function locks the items in a fixed order, checks again and reserves everything or nothing. Two deposits for the same speakers queue up instead of both winning.',
+        code: {
+          file: 'supabase/migrations/…_sin_contar.sql',
+          lang: 'sql',
+          text: `perform 1 from public.items i
+where i.tenant_id = p_tenant_id
+  and i.id in (select l.item_id from public.quote_lines l
+               where l.tenant_id = p_tenant_id
+                 and l.version_id = v_version_id
+                 and l.item_id is not null)
+order by i.id
+for update;`,
+        },
+      },
+      {
+        h: 'Then the van is loaded by QR.',
+        p: 'Every unit has a serial number and a printed label. Check-out and check-in are scanned with the phone, and damage found on return becomes an incident with photos.',
+      },
+    ],
+    who: 'Every commit is mine: 37 of them in three weeks. It runs on Cloudflare Workers with Supabase; the pilot company is still loading its inventory, so there are no usage figures to show. Still missing, and next: a test with two simultaneous connections, and CI.',
+    figures: [
+      ['379', 'database assertions in 15 pgTAP files'],
+      ['241', 'unit tests in 26 files'],
+      ['21', 'tables, all with a tenant id and row-level security'],
+    ],
+  },
+  {
+    id: 'gradetracker',
+    kind: 'grade',
+    name: 'GradeTracker',
+    lede: 'A web app where Catalan university students read what they need to pass. Started in 2024, live at gradetracker.es. Follow one grade.',
+    role: 'Author and maintainer',
+    layers: 'Sign-in:mail|Gradebook:screen|Grade engine:engine|Database:tables|Assistant:file',
+    steps: [
+      {
+        h: 'Signing in is one link by email.',
+        p: 'There are no passwords. The link points at the app’s own domain, and the app exchanges its one-time token for a session.',
+      },
+      {
+        h: 'A mark goes in with its weight.',
+        p: 'Each task has a weight and a score from 0 to 10. An edit that would push the weights of a subject over 100% is refused.',
+      },
+      {
+        h: 'One function says what you need.',
+        p: 'It adds up the points already earned and spreads what is missing over the weight still to come. It rounds up: telling someone they need a 4,1 when it is 4,13 would leave them short.',
+        live: 'grade',
+        code: {
+          file: 'src/lib/grades.ts',
+          lang: 'ts',
+          text: `const grade = graded.reduce((sum, a) => sum + (a.score ?? 0) * (a.weight || 0), 0) / 100
+const pendingWeight = Math.max(0, 100 - gradedWeight)
+
+const requiredAverage =
+  pendingWeight > 0 ? Math.max(0, ((PASS_MARK - grade) * 100) / pendingWeight) : null`,
+        },
+      },
+      {
+        h: 'It is saved to a row that is only yours.',
+        p: 'Subjects are stored in the student’s own row in Supabase, and row-level security limits every statement to its owner. With no account, the app works from the browser alone.',
+      },
+      {
+        h: 'The assistant reads the same numbers.',
+        p: 'The chat receives each subject with the figures the screen shows, and the grade is rounded down there so a 4,996 is never called a pass. A daily limit keeps the cost bounded.',
+      },
+    ],
+    who: 'I wrote 131 of its 137 commits; Joan Solé contributed the redesign it wears today. In November 2026 I moved it from Firebase to Supabase, with CI running lint, types, tests and build on every pull request.',
+    figures: [
+      ['2024', 'first commit, and still shipping'],
+      ['9', 'pull requests, all merged with CI green'],
+      ['27', 'unit tests in 7 files'],
+    ],
+  },
+  {
+    id: 'toctoc',
+    kind: 'payment',
+    name: 'TocToc',
+    lede: 'A native iPhone and Mac app that puts every payment from every bank in one list, with no server at all. Follow one payment.',
+    role: 'Built with Joan Solé',
+    layers: 'Apple Pay:phone|Shortcut:engine|App:screen|Store:tables|Mac:file',
+    steps: [
+      {
+        h: 'You pay with the phone, as always.',
+        p: 'Spain has no API for reading Wallet payments: FinanceKit only works in the US and the UK. So TocToc listens somewhere else.',
+      },
+      {
+        h: 'A shortcut hands the payment over.',
+        p: 'An iOS automation fires on every Wallet transaction and passes amount, merchant and card to an App Intent. The shortcut is generated by code and ships inside the app.',
+      },
+      {
+        h: 'It is saved first and tidied after.',
+        p: 'The intent stores the movement before anything else, so a payment is never lost. Then it cleans the merchant’s name and reuses the category you last gave that merchant.',
+      },
+      {
+        h: 'Everything stays on the device.',
+        p: 'SwiftData on the phone, with no accounts and no analytics. Every save stamps the record with a time, and every delete leaves a marker behind.',
+      },
+      {
+        h: 'The Mac catches up from one file.',
+        p: 'The phone shares a copy by AirDrop and the Mac merges it. The newer change wins, a deletion wins unless the record changed after it, and a bank row imported on both sides keeps the same survivor on each.',
+      },
+    ],
+    who: 'My part is the sync, the Mac app, the intents and the recurring movements. Joan wrote the bank import, the widget and the brand, and distributes it on TestFlight.',
+    figures: [
+      ['238', 'tests, run on the Mac target'],
+      ['10', 'architecture decisions written down'],
+      ['23', 'versions in the first month'],
+    ],
+  },
+];
+
+const ledger: [string, string, string, string, string][] = [
+  ['#bitllets', 'Bitllets.cat', 'Ticketing platform', '2026', 'ticket'],
+  ['#rental', 'Equipment rental', 'Multi-tenant SaaS', '2026', 'quote'],
+  ['#gradetracker', 'GradeTracker', 'Grades for students', '2024', 'grade'],
+  ['#toctoc', 'TocToc', 'iPhone and Mac app', '2026', 'payment'],
+];
+
+const jobs: [string, string, string][] = [
+  ['Software Engineer, AI and automation', 'The Etailers, Barcelona', '2026 to now'],
+  ['Full-stack developer', 'Mafrica, Cardona', '2026'],
+  ['Full-stack developer', 'Opsmonitor, remote from California', '2026'],
+  ['Intern full-stack developer', 'GooApps, Barcelona', '2025'],
+  ['BSc Computer Engineering', 'FIB, Universitat Politècnica de Catalunya', '2021 to 2026'],
+];
+
+const stack: [string, string[]][] = [
+  ['Frontend', ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Angular', 'Vue']],
+  ['Backend', ['Node.js', 'REST APIs', 'Python', 'FastAPI', 'ASP.NET Core']],
+  ['Data', ['PostgreSQL', 'Supabase', 'Row-level security', 'SQL Server', 'MySQL']],
+  ['Cloud', ['Cloudflare Workers', 'Vercel', 'Docker', 'GitHub Actions']],
+  ['Native and AI', ['SwiftUI', 'SwiftData', 'App Intents', 'Claude Code', 'OpenAI API']],
+];
 ---
 
 <Base
@@ -21,6 +249,16 @@ const mail = `mailto:${LINKS.email}?subject=${encodeURIComponent('Your portfolio
   noindex
 >
   <a class="skip" href="#read">Skip to content</a>
+  <header class="bar">
+    <a class="mark" href="/work">Pol Alcoverro</a>
+    <nav aria-label="Sections">
+      <a href="#bitllets">Work</a>
+      <a href="#how">Method</a>
+      <a href="#about">About</a>
+      <a href="/cv.pdf">CV</a>
+    </nav>
+  </header>
+
   <div class="split">
     <aside class="stage" id="stage" aria-hidden="true">
       <canvas></canvas>
@@ -28,101 +266,221 @@ const mail = `mailto:${LINKS.email}?subject=${encodeURIComponent('Your portfolio
     </aside>
 
     <main class="read" id="read">
-      <header class="bar">
-        <a class="mark" href="/work">Pol Alcoverro</a>
-        <nav aria-label="Sections">
-          <a href="#bitllets">Work</a>
-          <a href="#contact">Contact</a>
-          <a class="cv" href="/cv.pdf">CV</a>
-        </nav>
-      </header>
-
       <section class="hero" data-scene="hero" data-stop data-layer="-1">
         <h1>I build products end to end.</h1>
         <p class="lede">
-          Full-stack engineer in Barcelona. Below are four systems I have built or co-built. Scroll, and one real
-          object from each travels through every layer of its stack.
+          Full-stack engineer in Barcelona. Four products follow, each told by one object that travels through
+          every layer of its system.
         </p>
         <p class="acts">
           <a class="btn" href={mail}>Email me</a>
           <a class="plain" href="#bitllets">Follow the ticket</a>
         </p>
+        <ul class="ledger">
+          {
+            ledger.map(([href, name, what, year, kind]) => (
+              <li>
+                <a href={href} data-actor={kind}>
+                  <span class="n">{name}</span>
+                  <span class="w">{what}</span>
+                  <span class="y">{year}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
       </section>
 
-      <section
-        class="chapter"
-        id="bitllets"
-        data-scene="bitllets"
-        data-kind="ticket"
-        data-layers="Storefront:screen|Payment:gate|Database:tables|Email:mail|Door:phone"
-      >
-        <div class="step intro" data-stop data-layer="-1">
-          <h2>Bitllets.cat</h2>
-          <p class="lede">
-            A ticketing platform for venues and promoters, co-founded with Joan Solé. Follow one ticket from the
-            basket to the door.
-          </p>
-        </div>
-        <div class="step" data-stop data-layer="0">
-          <h3>It starts in the venue's own shop.</h3>
-          <p>
-            Each organisation sells under its own brand from one Next.js app, in Catalan and Spanish. The ticket
-            is only a line in a basket here.
-          </p>
-        </div>
-        <div class="step" data-stop data-layer="1">
-          <h3>The venue's bank takes the money.</h3>
-          <p>
-            Every organiser plugs in its own Redsys terminal, so the platform never holds the cash. The signed
-            notification from the bank is what marks the order as paid.
-          </p>
-        </div>
-        <div class="step" data-stop data-layer="2">
-          <h3>Postgres decides who can see it.</h3>
-          <p>
-            The order lands in Supabase with row-level security on every table. One organisation cannot read
-            another's sales, whatever the app code asks for.
-          </p>
-        </div>
-        <div class="step" data-stop data-layer="3">
-          <h3>Then it becomes a signed code.</h3>
-          <p>
-            Postgres signs each ticket with a key that never leaves the database. The QR carries that signature
-            and reaches the buyer by email as a PDF.
-          </p>
-        </div>
-        <div class="step" data-stop data-layer="4">
-          <h3>At the door it works with no signal.</h3>
-          <p>
-            The Expo door app keeps a list of valid tickets on the phone, with no personal data. Without coverage
-            it gives a verdict from that list and hands the scans in later; the server keeps the last word.
-          </p>
-        </div>
-      </section>
-
-      <section
-        class="chapter"
-        id="rental"
-        data-scene="rental"
-        data-kind="quote"
-        data-layers="Widget:screen|Pricing:engine|Availability:tables|Quote:sheet|Warehouse:phone"
-      >
-        <div class="step intro" data-stop data-layer="-1">
-          <h2>Equipment rental</h2>
-          <p class="lede">
-            A multi-tenant platform for companies that rent sound and lighting. Next, follow one quote from a
-            customer's click to the van.
-          </p>
-        </div>
-      </section>
-
-      <section class="close" id="contact" data-scene="hero" data-stop data-layer="-1">
-        <h2>Two more to come.</h2>
-        <p class="lede">GradeTracker and TocToc are next in this prototype. Until then, write to me.</p>
-        <p class="acts"><a class="btn" href={mail}>Email me</a></p>
-      </section>
+      {
+        chapters.map((c) => (
+          <section class="chapter" id={c.id} data-scene={c.id} data-kind={c.kind} data-layers={c.layers}>
+            <div class="step intro" data-stop data-layer="-1">
+              <h2>{c.name}</h2>
+              <p class="lede">{c.lede}</p>
+              <p class="role">{c.role}</p>
+            </div>
+            {c.steps.map((s, i) => (
+              <div class="step" data-stop data-layer={i}>
+                <h3>{s.h}</h3>
+                <p>{s.p}</p>
+                {s.live === 'grade' && (
+                  <form class="calc" data-calc>
+                    <label>
+                      <span>Midterm, 30%</span>
+                      <output data-out="a">7,2</output>
+                      <input type="range" min="0" max="10" step="0.1" value="7.2" data-in="a" data-weight="30" />
+                    </label>
+                    <label>
+                      <span>Lab work, 20%</span>
+                      <output data-out="b">8,5</output>
+                      <input type="range" min="0" max="10" step="0.1" value="8.5" data-in="b" data-weight="20" />
+                    </label>
+                    <p class="verdict" data-verdict aria-live="polite">
+                      You need a 2,3 on the final exam to pass.
+                    </p>
+                  </form>
+                )}
+                {s.code && (
+                  <figure class="code">
+                    <pre><code>{s.code.text}</code></pre>
+                    <figcaption>{s.code.file}</figcaption>
+                  </figure>
+                )}
+              </div>
+            ))}
+            <div class="step who" data-stop data-layer={c.steps.length}>
+              <h3>Who built what.</h3>
+              <p>{c.who}</p>
+              <dl class="figures">
+                {c.figures.map(([n, t]) => (
+                  <div>
+                    <dt>{n}</dt>
+                    <dd>{t}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        ))
+      }
     </main>
   </div>
+
+  <section class="field dark" id="how">
+    <div class="wide two">
+      <h2>How I work</h2>
+      <div class="method">
+        <p class="say">A short spec before any code.</p>
+        <p>What it does, what it does not, and how we will know it works. Two minutes to read.</p>
+        <p class="say">Tests first, on a branch.</p>
+        <p>The logic that can lose money or data is tested before the screens exist.</p>
+        <p class="say">A second reader on every change.</p>
+        <p>Each diff is reviewed before I call it done, usually by a reviewing agent.</p>
+        <p class="say">Nothing ships until it has run for real.</p>
+        <p>On a phone, with real data, by the person who asked for it.</p>
+        <p class="ai">
+          I write almost all of this code with Claude Code, and the commit history says so. What stays mine is
+          the spec, the tests, the review and the decision to ship.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="field" id="running">
+    <div class="wide">
+      <h2>Running today</h2>
+      <div class="shots">
+        <figure class="s-a">
+          <Image src={shotBitllets} alt="Home page of bitllets.cat: a green page with the headline El teu esdeveniment, la teva marca" widths={[720, 1200]} sizes="(max-width: 860px) 100vw, 58vw" />
+          <figcaption><a href="https://bitllets.cat">bitllets.cat</a>, the public site.</figcaption>
+        </figure>
+        <figure class="s-b">
+          <Image src={shotToctoc} alt="TocToc on an iPhone: the list of movements with the month's income, spending and savings" widths={[380, 506]} sizes="(max-width: 860px) 60vw, 22vw" />
+          <figcaption>TocToc with sample data, before its rebrand.</figcaption>
+        </figure>
+        <figure class="s-c">
+          <Image src={shotRental} alt="Rental panel: today's page with pending requests, upcoming events and a stock conflict alert" widths={[720, 1200]} sizes="(max-width: 860px) 100vw, 46vw" />
+          <figcaption>
+            The rental panel, in the <a href="https://alquiler-eventos.pol-alcoverro.workers.dev/demo/panel">public demo</a>.
+          </figcaption>
+        </figure>
+        <figure class="s-d">
+          <Image src={shotGrade} alt="GradeTracker home page with a subject card showing weights, scores and the grade needed" widths={[720, 1200]} sizes="(max-width: 860px) 100vw, 46vw" />
+          <figcaption><a href="https://www.gradetracker.es">gradetracker.es</a>, in local mode.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="field tone" id="work-at">
+    <div class="wide two">
+      <h2>Where I have worked</h2>
+      <div>
+        <p class="lede wideish">
+          At The Etailers I build and run EcommGuard, a multi-client analytics platform: React and TypeScript
+          dashboards on a shared Supabase backend, with role-based access, row-level security and MFA. I also
+          automate client work: purchase orders into Sage 200, scheduled Node.js pipelines, Magento and
+          Connectif integrations.
+        </p>
+        <ul class="jobs">
+          {
+            jobs.map(([role, org, when]) => (
+              <li>
+                <span class="n">{role}</span>
+                <span class="w">{org}</span>
+                <span class="y">{when}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+    <div class="wide two names">
+      <h2>What I use</h2>
+      <div class="cols">
+        {
+          stack.map(([kind, items]) => (
+            <ul>
+              <li class="kind">{kind}</li>
+              {items.map((i) => (
+                <li>{i}</li>
+              ))}
+            </ul>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="field" id="about">
+    <div class="letter">
+      <Image class="face" src={portrait} alt="Pol Alcoverro" width={88} height={88} />
+      <p>
+        I'm Pol. I studied Computer Engineering at FIB-UPC in Barcelona and I have been shipping software for
+        other people since my first internship.
+      </p>
+      <p>
+        What I like is the whole path: sitting with whoever has the problem, deciding what the first version
+        leaves out, modelling the data, and being the one who gets the message when it breaks.
+      </p>
+      <p>
+        I also DJ, under the name ALCO. That is how I know the people who run doors and rent speakers, and why
+        two of these products exist.
+      </p>
+      <p>I speak Catalan and Spanish natively, and work in English.</p>
+      <p class="sign">Pol Alcoverro</p>
+      <p class="signrole">Full-stack software engineer, Barcelona</p>
+    </div>
+  </section>
+
+  <section class="field" id="contact">
+    <form class="ask" action={mail} method="get" enctype="text/plain">
+      <p class="prompt"><span>Hiring for a product team?</span> Tell me what you are building.</p>
+      <div class="fieldbox">
+        <label class="sr" for="msg">Your message</label>
+        <input id="msg" name="body" type="text" placeholder="We are building…" autocomplete="off" />
+        <input type="hidden" name="subject" value="From your portfolio" />
+        <button type="submit" aria-label="Open the email">→</button>
+      </div>
+      <p class="next">It opens your mail app with the message already written.</p>
+      <dl class="reach">
+        <div><dt>Email</dt><dd><a href={mail}>{LINKS.email}</a></dd></div>
+        <div><dt>LinkedIn</dt><dd><a href={LINKS.linkedin}>Pol Alcoverro</a></dd></div>
+        <div><dt>GitHub</dt><dd><a href={LINKS.github}>polalco13</a></dd></div>
+      </dl>
+    </form>
+  </section>
+
+  <footer class="foot">
+    <span>Pol Alcoverro, engineer</span>
+    <nav aria-label="Footer">
+      <a href="/cv.pdf">CV</a>
+      <a href={LINKS.github}>GitHub</a>
+      <a href={LINKS.linkedin}>LinkedIn</a>
+      <a href="/">polalco.com</a>
+    </nav>
+    <span class="r">2026 · <a href="/en/privacy">Privacy</a></span>
+  </footer>
 
   <script>
     // three.js no entra en la primera pintura: el texto es lo primero y el escenario llega después.
@@ -130,5 +488,72 @@ const mail = `mailto:${LINKS.email}?subject=${encodeURIComponent('Your portfolio
     const start = () => import('../scripts/work-stage').then((m) => stage && m.mountStage(stage));
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1200 });
     else setTimeout(start, 200);
+
+    // La lista de la portada adelanta el objeto de la fila sobre la que estás.
+    for (const a of document.querySelectorAll<HTMLElement>('[data-actor]')) {
+      const set = (on: boolean) => stage && (on ? (stage.dataset.hot = a.dataset.actor) : delete stage.dataset.hot);
+      a.addEventListener('pointerenter', () => set(true));
+      a.addEventListener('pointerleave', () => set(false));
+      a.addEventListener('focus', () => set(true));
+      a.addEventListener('blur', () => set(false));
+    }
+
+    // La calculadora usa la misma fórmula que GradeTracker (src/lib/grades.ts): puntos ganados,
+    // peso que queda y redondeo hacia arriba a una décima.
+    const fmt = (v: number) => (Math.ceil(v * 10 - 1e-9) / 10).toFixed(1).replace('.', ',');
+    for (const form of document.querySelectorAll<HTMLFormElement>('[data-calc]')) {
+      const inputs = [...form.querySelectorAll<HTMLInputElement>('[data-in]')];
+      const verdict = form.querySelector<HTMLElement>('[data-verdict]')!;
+      const update = () => {
+        let grade = 0;
+        let gradedWeight = 0;
+        for (const i of inputs) {
+          const w = Number(i.dataset.weight);
+          grade += (Number(i.value) * w) / 100;
+          gradedWeight += w;
+          form.querySelector<HTMLElement>(`[data-out="${i.dataset.in}"]`)!.textContent = Number(i.value).toFixed(1).replace('.', ',');
+        }
+        const pending = Math.max(0, 100 - gradedWeight);
+        const need = Math.max(0, ((5 - grade) * 100) / pending);
+        verdict.textContent =
+          grade >= 5
+            ? 'You have already passed.'
+            : need > 10
+              ? `You would need a ${fmt(need)}: out of reach.`
+              : `You need a ${fmt(need)} on the final exam to pass.`;
+        verdict.classList.toggle('bad', need > 10);
+      };
+      form.addEventListener('input', update);
+      update();
+    }
+
+    // Entrada escalonada de las partes de cada sección a todo el ancho; sin script, todo se ve.
+    document.documentElement.classList.add('js');
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) {
+            e.target.classList.add('in');
+            seen.unobserve(e.target);
+          }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    for (const field of document.querySelectorAll('.field, .foot')) {
+      const parts = field.querySelectorAll<HTMLElement>('h2, .say, .method p, .ai, figcaption, .lede, .jobs li, .cols ul, .letter > *, .prompt, .fieldbox, .next, .reach div');
+      parts.forEach((el, i) => {
+        el.classList.add('rise');
+        el.style.setProperty('--i', String(i % 6));
+        seen.observe(el);
+      });
+    }
+
+    // El campo de contacto abre el correo con el mensaje escrito.
+    document.querySelector<HTMLFormElement>('.ask')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.currentTarget as HTMLFormElement;
+      const body = (f.elements.namedItem('body') as HTMLInputElement).value;
+      location.href = `${f.action}?subject=${encodeURIComponent('From your portfolio')}&body=${encodeURIComponent(body)}`;
+    });
   </script>
 </Base>

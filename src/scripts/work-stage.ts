@@ -143,12 +143,12 @@ const PAINT: Record<Kind, Painter> = {
     for (let i = 0; i < 9; i++) ctx.fillRect(w * 0.1, h * (0.52 + i * 0.05), w * 0.8, h * 0.012);
     ctx.fillStyle = INK;
     ctx.font = `500 ${w * 0.06}px ${FONT}`;
-    ctx.fillText('Databases · midterm', w * 0.1, h * 0.13);
+    ctx.fillText('Calculus II · final exam', w * 0.1, h * 0.13);
     ctx.font = `600 ${w * 0.36}px ${FONT}`;
-    ctx.fillText('7,4', w * 0.09, h * 0.43);
+    ctx.fillText('2,3', w * 0.09, h * 0.43);
     ctx.fillStyle = ACCENT;
     ctx.font = `600 ${w * 0.06}px ${FONT}`;
-    ctx.fillText('You need a 4,1 to pass', w * 0.1, h * 0.93);
+    ctx.fillText('is what you need to pass', w * 0.1, h * 0.93);
   },
   payment(ctx, w, h) {
     ctx.fillStyle = INK;
@@ -506,7 +506,7 @@ export function mountStage(root: HTMLElement): void {
       const mine = stack.id === target.scene;
       stack.presence += ((mine ? 1 : 0) - stack.presence) * k(dt, mine ? 4 : 6);
       stack.pos += ((mine ? target.pos : -1) - stack.pos) * k(dt, 7);
-      stack.open = clamp(stack.pos + 1);
+      stack.open = clamp(stack.pos + 1) * (1 - clamp(stack.pos - (stack.slabs.length - 1)));
       stack.group.visible = stack.presence > 0.01;
       if (!stack.group.visible) continue;
       const p = stack.presence;
@@ -525,7 +525,7 @@ export function mountStage(root: HTMLElement): void {
         });
         slab.label.classList.toggle('on', slab.glow > 0.5);
       });
-      if (mine) focusY = stack.pos <= -1 ? 0.3 : lerp(slabY(stack, 0), slabY(stack, stack.slabs.length - 1), clamp(stack.pos / Math.max(1, stack.slabs.length - 1))) * 0.5;
+      if (mine) focusY = stack.pos <= -1 || stack.pos >= stack.slabs.length - 0.5 ? 0.3 : lerp(slabY(stack, 0), slabY(stack, stack.slabs.length - 1), clamp(stack.pos / Math.max(1, stack.slabs.length - 1))) * 0.5;
     }
 
     // Cámara: de frente en la portada, en tres cuartos sobre la pila.
@@ -550,6 +550,12 @@ export function mountStage(root: HTMLElement): void {
         tmpV.set(x * narrow * 1.15, y * narrow + Math.sin(t * 0.7 + i * 1.7) * 0.07, z);
         tmpE.set(pointer.y * 0.12 + Math.sin(t * 0.5 + i) * 0.05, pointer.x * 0.3 + tilt * 2 + Math.sin(t * 0.4 + i * 2) * 0.1, tilt);
         scale = narrow * (actor.kind === 'ticket' ? 1.08 : 1);
+        if (root.dataset.hot === actor.kind) {
+          tmpV.z += 1.6;
+          tmpV.x *= 0.5;
+          tmpV.y *= 0.5;
+          scale *= 1.18;
+        }
         actor.repaint(actor.kind === 'ticket' ? 3 : 0);
       } else if (stack && stack.id === target.scene) {
         const p = stack.pos;
@@ -561,6 +567,12 @@ export function mountStage(root: HTMLElement): void {
           tmpV.set(lerp(0, -0.35, u), lerp(top + 1.25, top, u), lerp(0.9, 0.35, u));
           tmpE.set(lerp(-0.25, -Math.PI / 2, u), lerp(0.55 + Math.sin(t * 0.6) * 0.12, 0.2, u), 0);
           scale = lerp(1.05, 0.82, u);
+        } else if (p > n - 1) {
+          const u = clamp(p - (n - 1));
+          const from = slabY(stack, n - 1) + 0.12;
+          tmpV.set(lerp(-0.35, 0, u), lerp(from, 1.35, u), lerp(0.35, 0.9, u));
+          tmpE.set(lerp(-Math.PI / 2, -0.25, u), lerp(0.2, 0.55 + Math.sin(t * 0.6) * 0.12, u), 0);
+          scale = lerp(0.82, 1.05, u);
         } else {
           const i0 = Math.min(Math.floor(p), n - 1);
           const u = p - i0;
