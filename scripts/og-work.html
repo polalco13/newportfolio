@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Imagen para compartir de /work (1200×630). La usa scripts/og.mjs.
+         Mismo reparto que la portada de /work: texto a la izquierda y, a la derecha, las piezas del
+         escenario 3D (captura de la web en og-work-stage.png). Si cambia el escenario, se vuelve a capturar. -->
+    <style>
+      @font-face {
+        font-family: 'Hanken Grotesk OG';
+        src: url('../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2');
+        font-weight: 100 900;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        font-family: 'Hanken Grotesk OG', Arial, sans-serif;
+        color: #1f3038;
+        background: #f7f9fa;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 640px 1fr;
+        height: 100%;
+      }
+      .read {
+        display: flex;
+        flex-direction: column;
+        padding: 56px 0 52px 64px;
+      }
+      .name {
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      h1 {
+        margin: 54px 0 0;
+        font-size: 82px;
+        font-weight: 620;
+        line-height: 0.98;
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        margin: 26px 0 0;
+        font-size: 26px;
+        line-height: 1.3;
+        color: #5d6b72;
+      }
+      .foot {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .btn {
+        padding: 15px 24px;
+        background: #0d7480;
+        color: #fff;
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .tags {
+        font-size: 19px;
+        color: #5d6b72;
+      }
+      .stage {
+        background-color: #1f3038;
+        background-image: url('./og-work-stage.png');
+        background-repeat: no-repeat;
+        background-size: 104% auto;
+        background-position: 60% 48%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="split">
+      <div class="read">
+        <div class="name">Pol Alcoverro</div>
+        <h1>I build products<br />end to end.</h1>
+        <p class="lede">Full-stack engineer in Barcelona.<br />Six products, every layer of each one.</p>
+        <div class="foot">
+          <span class="btn">polalco.com/work</span>
+          <span class="tags">React · Next.js · Node.js · Supabase</span>
+        </div>
+      </div>
+      <div class="stage"></div>
+    </div>
+  </body>
+</html>
