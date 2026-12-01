@@ -1,0 +1,770 @@
+---
+// /work: el portafolio de ingeniería, en inglés. Media pantalla es un escenario 3D fijo (work-stage.ts)
+// y la otra media, la columna de lectura; después, secciones a todo el ancho.
+// Cada proyecto cabe en una pantalla (qué es, mi papel, sus cinco capas, cifras y quién hizo qué) y se
+// queda fijo mientras el scroll mueve el escenario y resalta la capa activa: la información es directa
+// y el movimiento la acompaña. Los .stop invisibles marcan dónde cambia de capa.
+// Cada dato sale de docs/work/evidence/ (hechos comprobados en los repos) y pasó una auditoría
+// independiente el 01/12/2026: antes de cambiar una cifra o una frase sobre quién hizo qué, comprobarla
+// allí. No se publica todavía: noindex y sin enlaces.
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { LINKS } from '../content/copy';
+import '../styles/work.css';
+import shotBitllets from '../work/shots/bitllets.jpg';
+import shotRental from '../work/shots/rental.jpg';
+import shotGrade from '../work/shots/gradetracker.jpg';
+import shotToctoc from '../work/shots/toctoc.png';
+import portrait from '../work/shots/retrato.jpg';
+
+const mail = `mailto:${LINKS.email}`;
+
+type Glyph = 'screen' | 'gate' | 'tables' | 'mail' | 'phone' | 'engine' | 'sheet' | 'file';
+interface Layer {
+  name: string;
+  /** Lo que se dibuja encima de la losa en el escenario. */
+  glyph: Glyph;
+  text: string;
+  live?: 'grade';
+}
+interface Chapter {
+  id: string;
+  kind: 'ticket' | 'quote' | 'grade' | 'cover' | 'payment';
+  name: string;
+  lede: string;
+  role: string;
+  stack: string;
+  layers: Layer[];
+  who: string;
+  figures: [string, string][];
+  /** Código real del repositorio, tal cual. Solo de los repos que son míos. */
+  code?: { file: string; text: string }[];
+}
+
+const chapters: Chapter[] = [
+  {
+    id: 'bitllets',
+    kind: 'ticket',
+    name: 'Bitllets.cat',
+    lede: 'Ticketing for clubs, wineries and promoters, with its site up at bitllets.cat. Follow one ticket from checkout to the door.',
+    role: 'Co-founder, with Joan Solé',
+    stack: 'Next.js · Expo · Supabase · Redsys',
+    layers: [
+      {
+        name: 'Storefront',
+        glyph: 'screen',
+        text: 'Each organiser sells under its own brand from one Next.js app. Checkout holds the stock for ten minutes while the buyer pays.',
+      },
+      {
+        name: 'Payment',
+        glyph: 'gate',
+        text: 'The organiser’s own Redsys terminal takes the money, so the platform never holds it. A payment counts only once the bank’s signature checks out.',
+      },
+      {
+        name: 'Database',
+        glyph: 'tables',
+        text: 'All 62 public tables have row-level security, and a test compares the policies with a reviewed list.',
+      },
+      {
+        name: 'Email',
+        glyph: 'mail',
+        text: 'Postgres signs the QR with a key that never leaves the database, and the ticket goes out as a PDF.',
+      },
+      {
+        name: 'Door',
+        glyph: 'phone',
+        text: 'The door app, not yet in the stores, judges scans offline from a list on the phone and hands them in later.',
+      },
+    ],
+    who: 'Built as equals with Joan Solé: there is no owner, and we share the product, the design and the code. CI checks every pull request, and fails if a migration that already shipped is edited.',
+    figures: [
+      ['62', 'tables with row-level security'],
+      ['98', 'test files, 63 on a real database'],
+      ['123', 'merged pull requests by version 0.25'],
+    ],
+  },
+  {
+    id: 'rental',
+    kind: 'quote',
+    name: 'Equipment rental',
+    lede: 'A platform for companies that rent sound and lighting for events. Follow one quote from a customer’s click to the van.',
+    role: 'Sole engineer, co-founded with a partner from the trade',
+    stack: 'Next.js · Supabase · Cloudflare Workers',
+    layers: [
+      {
+        name: 'Widget',
+        glyph: 'screen',
+        text: 'Embedded on each company’s own site: the customer picks dates and equipment and sees a firm price straight away.',
+      },
+      {
+        name: 'Pricing',
+        glyph: 'engine',
+        text: 'Whole cents, in one package shared by the widget and the server. The server recalculates every quote and never trusts the browser’s total.',
+      },
+      {
+        name: 'Availability',
+        glyph: 'tables',
+        text: 'Free units are the usable stock minus the busiest day in the range. A quote reserves nothing, so fake requests cannot empty the warehouse.',
+      },
+      {
+        name: 'Deposit',
+        glyph: 'sheet',
+        text: 'When the company marks the deposit received, one Postgres function locks the items in a fixed order and reserves all or nothing. Online payment is not built yet.',
+      },
+      {
+        name: 'Warehouse',
+        glyph: 'phone',
+        text: 'Serial-numbered units with QR labels, scanned at check-out and check-in. Damage found on return becomes an incident with photos.',
+      },
+    ],
+    who: 'All 37 commits are mine, written in three weeks. The pilot company has not loaded its inventory yet, so there are no usage figures. Still to do: a concurrency test with two connections, and CI.',
+    figures: [
+      ['379', 'pgTAP assertions in 15 files'],
+      ['241', 'unit tests in 26 files'],
+      ['37', 'commits, all mine'],
+    ],
+    code: [
+      {
+        file: 'packages/core/src/pricing.ts',
+        text: `/** El porcentaje en centésimas enteras (33,3 % → 3330), para calcular sin coma flotante. */
+const bp = (pct: number) => Math.round(pct * 100);
+/** n / d redondeado al entero, la mitad hacia arriba. Solo para n ≥ 0. */
+const divHalfUp = (n: number, d: number) => Math.floor((n + d / 2) / d);
+
+export const percentOf = (amount: Cents, pct: number): Cents =>
+  divHalfUp(amount * bp(pct), 10_000);`,
+      },
+      {
+        file: 'supabase/migrations/…_sin_contar.sql',
+        text: `perform 1 from public.items i
+where i.tenant_id = p_tenant_id
+  and i.id in (select l.item_id from public.quote_lines l
+               where l.tenant_id = p_tenant_id
+                 and l.version_id = v_version_id
+                 and l.item_id is not null)
+order by i.id
+for update;`,
+      },
+    ],
+  },
+  {
+    id: 'gradetracker',
+    kind: 'grade',
+    name: 'GradeTracker',
+    lede: 'Tells university students in Catalonia what mark they still need to pass. Started in 2024, live at gradetracker.es. Follow one grade.',
+    role: 'Author and maintainer',
+    stack: 'Next.js · Supabase · OpenAI',
+    layers: [
+      {
+        name: 'Sign-in',
+        glyph: 'mail',
+        text: 'A one-time link by email, exchanged for a session on the app’s own domain. No passwords.',
+      },
+      {
+        name: 'Gradebook',
+        glyph: 'screen',
+        text: 'Each task has a weight and a score out of 10. Weights that would add up to more than 100% are refused.',
+      },
+      {
+        name: 'Grade engine',
+        glyph: 'engine',
+        text: 'Points earned, spread over the weight still to come, rounded up so nobody falls short.',
+        live: 'grade',
+      },
+      {
+        name: 'Database',
+        glyph: 'tables',
+        text: 'Each student’s subjects live in one Supabase row that row-level security locks to its owner. Without an account, the browser keeps them.',
+      },
+      {
+        name: 'Assistant',
+        glyph: 'file',
+        text: 'The chat sees the same numbers, rounded down so a 4.996 is never called a pass. Five messages a day per address.',
+      },
+    ],
+    who: 'I started it in 2024 and Joan Solé joined for the current redesign. In November 2026 it moved from Firebase to Supabase and gained CI that runs lint, type checks, tests and a build.',
+    figures: [
+      ['2024', 'first commit, still shipping'],
+      ['9', 'pull requests, CI on each since November 2026'],
+      ['27', 'unit tests in 7 files'],
+    ],
+    code: [
+      {
+        file: 'src/lib/grades.ts',
+        text: `const grade = graded.reduce((sum, a) => sum + (a.score ?? 0) * (a.weight || 0), 0) / 100
+const pendingWeight = Math.max(0, 100 - gradedWeight)
+
+const requiredAverage =
+  pendingWeight > 0 ? Math.max(0, ((PASS_MARK - grade) * 100) / pendingWeight) : null`,
+      },
+    ],
+  },
+  {
+    id: 'batty',
+    kind: 'cover',
+    name: 'Batty',
+    lede: 'A music player for iPhone, Mac and CarPlay where the album cover paints the app. Follow one song from search to the car.',
+    role: 'Co-built with Joan Solé',
+    stack: 'SwiftUI · SwiftData · CarPlay · WebKit',
+    layers: [
+      {
+        name: 'Search',
+        glyph: 'screen',
+        text: 'Songs, artists and charts from YouTube Music’s catalogue, with Explore, artist pages, synced lyrics and a home, search and library in the style of Spotify.',
+      },
+      {
+        name: 'Player',
+        glyph: 'engine',
+        text: 'Playback runs through YouTube’s web player in a hidden WebKit view, driven from Swift through a JavaScript bridge.',
+      },
+      {
+        name: 'Lock screen',
+        glyph: 'gate',
+        text: 'Locking the phone made WebKit pause the video. A script inside the player now resumes it in about 9 ms instead of 300, measured in the simulator.',
+      },
+      {
+        name: 'Car',
+        glyph: 'phone',
+        text: 'In the car the hidden video was eating the audio’s bandwidth, so it is now capped at 144p. CarPlay fetches covers at the car’s size, row by row.',
+      },
+      {
+        name: 'Library',
+        glyph: 'tables',
+        text: 'SwiftData synced through iCloud between iPhone and Mac, with no account. Playlists import from a CSV, without the 100-song limit of a link.',
+      },
+    ],
+    who: 'Built as equals with Joan Solé, with no owner. It is not on the App Store yet: playing YouTube in the background and the rights to the lyrics are still open questions.',
+    figures: [
+      ['53', 'pull requests merged in its first eleven days'],
+      ['9 ms', 'to resume after a lock, from 300'],
+      ['112', 'test cases in 21 files'],
+    ],
+  },
+  {
+    id: 'toctoc',
+    kind: 'payment',
+    name: 'TocToc',
+    lede: 'A native iPhone and Mac app that puts payments from all your banks in one list, with no server at all. Follow one payment.',
+    role: 'Co-built with Joan Solé',
+    stack: 'SwiftUI · SwiftData · App Intents',
+    layers: [
+      {
+        name: 'Apple Pay',
+        glyph: 'phone',
+        text: 'In Spain an app cannot read Wallet: Apple’s FinanceKit only works in the US and the UK. So TocToc listens somewhere else.',
+      },
+      {
+        name: 'Shortcut',
+        glyph: 'engine',
+        text: 'An iOS automation fires when you pay with a card in Wallet and hands amount, merchant and card to an App Intent.',
+      },
+      {
+        name: 'App',
+        glyph: 'screen',
+        text: 'The payment is saved first, so it survives if iOS closes the app half-way. Then the merchant’s name is cleaned and its last category reused.',
+      },
+      {
+        name: 'Store',
+        glyph: 'tables',
+        text: 'SwiftData on the device: no server, no accounts, no analytics. Every save is timestamped and every delete leaves a marker.',
+      },
+      {
+        name: 'Mac',
+        glyph: 'file',
+        text: 'An AirDrop copy merges on the Mac: the newer change wins, and a deletion wins unless the record changed after it.',
+      },
+    ],
+    who: 'Built as equals with Joan Solé, with no owner. It reaches testers through TestFlight and is not on the App Store.',
+    figures: [
+      ['238', 'tests, 199 also run on the Mac'],
+      ['10', 'architecture decisions written down'],
+      ['23', 'versions in the changelog in 30 days'],
+    ],
+  },
+];
+
+const ledger: [string, string, string, string, string][] = [
+  ['#bitllets', 'Bitllets.cat', 'Ticketing platform', '2026', 'ticket'],
+  ['#rental', 'Equipment rental', 'Multi-tenant SaaS', '2026', 'quote'],
+  ['#gradetracker', 'GradeTracker', 'Grades for students', '2024', 'grade'],
+  ['#batty', 'Batty', 'Music for iPhone and CarPlay', '2026', 'cover'],
+  ['#toctoc', 'TocToc', 'iPhone and Mac app', '2026', 'payment'],
+];
+
+const method: [string, string][] = [
+  ['A short spec before any code.', 'What it does, what it does not, and how we will know it works. Two minutes to read.'],
+  ['Tests first for the logic.', 'Anything that can lose money or data gets its tests before the screens exist.'],
+  ['A review before it is called done.', 'The diff of each phase goes to a second AI agent acting as reviewer.'],
+  ['A real phone before it merges.', 'Each phase is tried against the spec’s checklist, not only in the simulator.'],
+];
+
+const jobs: [string, string, string][] = [
+  ['Software Engineer, AI and automation', 'The Etailers, Barcelona', '2026 – present'],
+  ['Full-stack developer', 'Mafrica, Cardona', '2026'],
+  ['Full-stack developer', 'Opsmonitor, California (remote)', '2026'],
+  ['Full-stack developer intern', 'GooApps, Barcelona', '2025'],
+  ['BSc Computer Engineering', 'FIB, Universitat Politècnica de Catalunya', '2021 – 2026'],
+];
+
+const stack: [string, string[]][] = [
+  ['Frontend', ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Angular', 'Vue']],
+  ['Backend', ['Node.js', 'REST APIs', 'Python', 'FastAPI', 'ASP.NET Core']],
+  ['Data', ['PostgreSQL', 'Supabase', 'Row-level security', 'SQL Server', 'MySQL']],
+  ['Cloud', ['Cloudflare Workers', 'Vercel', 'Docker', 'GitHub Actions']],
+  ['iOS and AI', ['SwiftUI', 'SwiftData', 'App Intents', 'Claude Code', 'OpenAI API']],
+];
+
+/** Paradas de un capítulo: entrada (-1), una por capa y el cierre (n), repartidas de 0 a 1. */
+const stopsOf = (c: Chapter) => {
+  const layers = [-1, ...c.layers.map((_, i) => i), c.layers.length];
+  return layers.map((layer, k) => ({ layer, f: k / (layers.length - 1) }));
+};
+---
+
+<Base
+  lang="en"
+  title="Pol Alcoverro · Full-stack engineer"
+  description="Five products followed end to end: a ticket, a quote, a grade, a song and a payment, from the interface to the database."
+  canonical="/work"
+  alternates={[]}
+  ogImage="/og/dev-en.png"
+  ogLocale="en_US"
+  theme="day"
+  noindex
+>
+  <script is:inline>
+    document.documentElement.classList.add('js');
+  </script>
+  <a class="skip" href="#read">Skip to content</a>
+  <header class="bar">
+    <a class="mark" href="/work">Pol Alcoverro</a>
+    <nav aria-label="Sections">
+      <a href="#bitllets">Work</a>
+      <a href="#how">Method</a>
+      <a href="#about">About</a>
+      <a href="/cv.pdf">CV</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="split">
+      <aside class="stage" id="stage" aria-hidden="true">
+        <!-- Cartel fijo: lo que se ve mientras llega three.js, sin WebGL o sin JavaScript. -->
+        <div class="poster">
+          <div class="p p-ticket"><b>bitllets.cat</b><span>General admission · 1 ticket</span><strong>18,00 €</strong></div>
+          <div class="p p-quote"><b>Quote</b><span>2 × Line array</span><span>8 × LED par</span><span>1 × Mixer</span><strong>441,00 €</strong></div>
+          <div class="p p-grade"><span>Calculus II · final exam</span><strong>2,3</strong><span>is what you need to pass</span></div>
+          <div class="p p-cover"><b>Now playing</b><span>batty</span></div>
+          <div class="p p-pay"><b>TocToc</b><span>Bakery · card</span><strong>−3,40 €</strong></div>
+        </div>
+        <canvas></canvas>
+        <div class="stage-labels"></div>
+      </aside>
+
+      <div class="read" id="read">
+        <section class="hero" data-scene="hero" data-stop data-layer="-1">
+          <h1>I build products end to end.</h1>
+          <p class="lede">
+            Full-stack engineer in Barcelona. Five products follow, each told by one object that travels through
+            every layer of its system.
+          </p>
+          <p class="acts">
+            <a class="btn" href={mail}>Email me</a>
+            <a class="plain" href="#bitllets">Follow the ticket</a>
+          </p>
+          <ul class="ledger">
+            {
+              ledger.map(([href, name, what, year, kind]) => (
+                <li>
+                  <a href={href} data-actor={kind}>
+                    <span class="n">{name}</span>
+                    <span class="w">{what}</span>
+                    <span class="y">{year}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        {
+          chapters.map((c) => (
+            <section
+              class="chapter"
+              id={c.id}
+              data-scene={c.id}
+              data-kind={c.kind}
+              data-layers={c.layers.map((l) => `${l.name}:${l.glyph}`).join('|')}
+            >
+              {stopsOf(c).map((s) => (
+                <span class="stop" data-stop data-layer={s.layer} style={`--f:${s.f}`} />
+              ))}
+              <div class="body">
+                <div class="inner">
+                  <h2>{c.name}</h2>
+                  <p class="lede">{c.lede}</p>
+                  <p class="role">
+                    {c.role}
+                    <span> · {c.stack}</span>
+                  </p>
+                  <ol class="layers">
+                    {c.layers.map((l, i) => (
+                      <li class="layer" data-row={i}>
+                        <h3>
+                          <button type="button" data-goto={i}>
+                            {l.name}
+                          </button>
+                        </h3>
+                        <div class="more">
+                          <div>
+                            <p>{l.text}</p>
+                            {l.live === 'grade' && (
+                              <form class="calc" data-calc>
+                                <div class="row">
+                                  <label for="g-a">Midterm, 30%</label>
+                                  <output for="g-a" data-out="a" aria-live="off">7.2</output>
+                                  <input id="g-a" type="range" min="0" max="10" step="0.1" value="7.2" data-in="a" data-weight="30" />
+                                </div>
+                                <div class="row">
+                                  <label for="g-b">Lab work, 20%</label>
+                                  <output for="g-b" data-out="b" aria-live="off">8.5</output>
+                                  <input id="g-b" type="range" min="0" max="10" step="0.1" value="8.5" data-in="b" data-weight="20" />
+                                </div>
+                                <p class="verdict" data-verdict aria-live="polite">
+                                  You need 2.3 in the final exam to pass.
+                                </p>
+                              </form>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  <dl class="figures">
+                    {c.figures.map(([n, t]) => (
+                      <div>
+                        <dt>{n}</dt>
+                        <dd>{t}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p class="who">{c.who}</p>
+                  {c.code && (
+                    <details class="code">
+                      <summary>See the code</summary>
+                      {c.code.map((k) => (
+                        <figure>
+                          <pre tabindex="0" role="region" aria-label={`Code from ${k.file}`}><code>{k.text}</code></pre>
+                          <figcaption>{k.file}</figcaption>
+                        </figure>
+                      ))}
+                    </details>
+                  )}
+                </div>
+              </div>
+            </section>
+          ))
+        }
+      </div>
+    </div>
+
+    <section class="field dark" id="how">
+      <div class="wide two">
+        <div>
+          <h2>How I work</h2>
+          <p class="sub">The rules written into each project’s repository.</p>
+        </div>
+        <div class="method">
+          {
+            method.map(([say, more]) => (
+              <>
+                <h3 class="say">{say}</h3>
+                <p>{more}</p>
+              </>
+            ))
+          }
+          <p class="ai">
+            I write almost all of this code with Claude Code, and the commit history says so. What stays mine is
+            deciding what to build and why, reading every spec and every diff, trying it on the device, and the
+            decision to ship.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="field" id="running">
+      <div class="wide">
+        <h2>What they look like</h2>
+        <div class="shots">
+          <figure class="s-a">
+            <Image src={shotBitllets} alt="Home page of bitllets.cat: a green page with the headline El teu esdeveniment, la teva marca" widths={[720, 1200]} sizes="(max-width: 860px) 100vw, 58vw" />
+            <figcaption><a href="https://bitllets.cat">bitllets.cat</a>, the public site.</figcaption>
+          </figure>
+          <figure class="s-b">
+            <Image src={shotToctoc} alt="TocToc on an iPhone: the transaction list with the month’s income, spending and savings" widths={[380, 506]} sizes="(max-width: 860px) 60vw, 22vw" />
+            <figcaption>TocToc with sample data, before its rebrand.</figcaption>
+          </figure>
+          <figure class="s-c">
+            <Image src={shotRental} alt="Rental panel: today’s page with pending requests, upcoming events and a stock conflict alert" widths={[720, 1200]} sizes="(max-width: 860px) 100vw, 46vw" />
+            <figcaption>
+              The rental panel in the <a href="https://alquiler-eventos.pol-alcoverro.workers.dev/demo/panel">public demo</a>,
+              with sample data kept in your browser.
+            </figcaption>
+          </figure>
+          <figure class="s-d">
+            <Image src={shotGrade} alt="GradeTracker home page with a subject card showing weights, scores and the grade needed" widths={[720, 1200]} sizes="(max-width: 860px) 100vw, 46vw" />
+            <figcaption><a href="https://www.gradetracker.es">gradetracker.es</a>, the current build, signed out.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="field tone" id="work-at">
+      <div class="wide two">
+        <h2>Where I have worked</h2>
+        <div>
+          <p class="lede wideish">
+            At The Etailers I build and run EcommGuard, a multi-client analytics platform: React and TypeScript
+            dashboards on a shared Supabase backend, with role-based access, row-level security and MFA. I also
+            automate client work: purchase orders into Sage 200, scheduled Node.js pipelines, Magento and
+            Connectif integrations.
+          </p>
+          <ul class="jobs">
+            {
+              jobs.map(([role, org, when]) => (
+                <li>
+                  <span class="n">{role}</span>
+                  <span class="w">{org}</span>
+                  <span class="y">{when}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+      <div class="wide two names">
+        <h2>What I use</h2>
+        <div class="cols">
+          {
+            stack.map(([kind, items]) => (
+              <ul>
+                <li class="kind">{kind}</li>
+                {items.map((i) => (
+                  <li>{i}</li>
+                ))}
+              </ul>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="field" id="about">
+      <div class="letter">
+        <h2 class="sr">About me</h2>
+        <Image class="face" src={portrait} alt="Pol Alcoverro" width={88} height={88} />
+        <p>
+          I’m Pol. I studied Computer Engineering at FIB-UPC in Barcelona and I have been shipping software for
+          other people since my first internship.
+        </p>
+        <p>
+          What I like is the whole path: sitting with whoever has the problem, deciding what the first version
+          leaves out, modelling the data, and being the one who gets the message when it breaks.
+        </p>
+        <p>
+          I also DJ, under the name ALCO. That is how I know the people who run doors and rent speakers, and why
+          two of these products exist.
+        </p>
+        <p>Catalan and Spanish are my native languages; I work in English.</p>
+        <p class="sign">Pol Alcoverro</p>
+        <p class="signrole">Full-stack software engineer, Barcelona</p>
+      </div>
+    </section>
+
+    <section class="field" id="contact">
+      <form class="ask" action={mail} method="get">
+        <h2 class="sr">Contact</h2>
+        <p class="prompt"><span>Hiring for a product team?</span> Tell me what you are building.</p>
+        <div class="fieldbox">
+          <label class="sr" for="msg">Your message</label>
+          <input id="msg" name="body" type="text" placeholder="We are building…" autocomplete="off" />
+          <input type="hidden" name="subject" value="From your portfolio" />
+          <button type="submit" aria-label="Open the email">→</button>
+        </div>
+        <p class="next">This opens your email app with your message filled in.</p>
+        <dl class="reach">
+          <div><dt>Email</dt><dd><a href={mail}>{LINKS.email}</a></dd></div>
+          <div><dt>LinkedIn</dt><dd><a href={LINKS.linkedin}>Pol Alcoverro</a></dd></div>
+          <div><dt>GitHub</dt><dd><a href={LINKS.github}>polalco13</a></dd></div>
+        </dl>
+      </form>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Pol Alcoverro, engineer</span>
+    <nav aria-label="Footer">
+      <a href="/cv.pdf">CV</a>
+      <a href={LINKS.github}>GitHub</a>
+      <a href={LINKS.linkedin}>LinkedIn</a>
+      <a href="/">polalco.com</a>
+    </nav>
+    <span class="r">2026 · <a href="/en/privacy">Privacy</a></span>
+  </footer>
+
+  <script>
+    // three.js no entra en la primera pintura: el texto es lo primero y el escenario llega después.
+    // Si el trozo no llega o el montaje falla, se queda el cartel.
+    const stage = document.getElementById('stage');
+    const start = () =>
+      import('../scripts/work-stage')
+        .then((m) => stage && m.mountStage(stage))
+        .catch(() => {});
+    if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1200 });
+    else setTimeout(start, 200);
+
+    // La lista de la portada adelanta el objeto de la fila sobre la que estás.
+    for (const a of document.querySelectorAll<HTMLElement>('[data-actor]')) {
+      const set = (on: boolean) => stage && (on ? (stage.dataset.hot = a.dataset.actor) : delete stage.dataset.hot);
+      a.addEventListener('pointerenter', () => set(true));
+      a.addEventListener('pointerleave', () => set(false));
+      a.addEventListener('focus', () => set(true));
+      a.addEventListener('blur', () => set(false));
+    }
+
+    // ── Capa activa ─────────────────────────────────────────────────────────────
+    // Independiente del 3D (funciona sin WebGL): la parada más cercana a la línea de lectura decide qué
+    // capa se abre. La misma línea que usa el escenario: el centro de la ventana, o lo que queda bajo el
+    // escenario fijo en el móvil.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chapters = [...document.querySelectorAll<HTMLElement>('.chapter')];
+    const readingLine = () => {
+      if (!stage) return innerHeight / 2;
+      const r = stage.getBoundingClientRect();
+      const pinned = getComputedStyle(stage).position === 'sticky' && r.width > innerWidth * 0.9;
+      return pinned ? r.height + (innerHeight - r.height) * 0.45 : innerHeight / 2;
+    };
+    const sync = () => {
+      const line = readingLine();
+      for (const ch of chapters) {
+        const box = ch.getBoundingClientRect();
+        if (box.bottom < -innerHeight || box.top > innerHeight * 2) continue;
+        let active = -1;
+        let best = Infinity;
+        for (const s of ch.querySelectorAll<HTMLElement>('.stop')) {
+          const d = Math.abs(s.getBoundingClientRect().top - line);
+          if (d < best) {
+            best = d;
+            active = Number(s.dataset.layer);
+          }
+        }
+        ch.querySelectorAll<HTMLElement>('.layer').forEach((row, i) => row.classList.toggle('on', i === active));
+      }
+    };
+    let queued = false;
+    addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          sync();
+        });
+      },
+      { passive: true },
+    );
+
+    // Cada capítulo se queda fijo si cabe en la ventana con su capa más larga abierta; si no (pantalla baja,
+    // código abierto), fluye como texto normal.
+    const fit = () => {
+      for (const ch of chapters) {
+        const inner = ch.querySelector<HTMLElement>('.inner')!;
+        const mores = [...ch.querySelectorAll<HTMLElement>('.more > div')];
+        const open = mores.reduce((sum, m) => sum + (m.parentElement as HTMLElement).offsetHeight, 0);
+        const need = inner.scrollHeight - open + Math.max(0, ...mores.map((m) => m.scrollHeight)) + 32;
+        ch.classList.toggle('flow', need > innerHeight || !!ch.querySelector('details[open]'));
+      }
+      sync();
+    };
+    for (const d of document.querySelectorAll('.chapter details')) d.addEventListener('toggle', fit);
+    addEventListener('resize', fit);
+    document.fonts?.ready.then(fit);
+    fit();
+
+    // Tocar una capa lleva el scroll hasta su parada, y el foco de teclado la abre.
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
+      b.addEventListener('click', () => {
+        const ch = b.closest('.chapter')!;
+        const stop = ch.querySelector<HTMLElement>(`.stop[data-layer="${b.dataset.goto}"]`);
+        if (!stop) return;
+        scrollTo({ top: scrollY + stop.getBoundingClientRect().top - readingLine(), behavior: reduce ? 'auto' : 'smooth' });
+      });
+    }
+    for (const row of document.querySelectorAll<HTMLElement>('.layer')) {
+      row.addEventListener('focusin', () => {
+        row.parentElement!.querySelectorAll('.layer').forEach((r) => r.classList.toggle('on', r === row));
+      });
+    }
+
+    // La calculadora usa la misma fórmula que GradeTracker (src/lib/grades.ts): puntos ganados,
+    // peso que queda y redondeo hacia arriba a una décima.
+    const fmt = (v: number) => (Math.ceil(v * 10 - 1e-9) / 10).toFixed(1);
+    for (const form of document.querySelectorAll<HTMLFormElement>('[data-calc]')) {
+      const inputs = [...form.querySelectorAll<HTMLInputElement>('[data-in]')];
+      const verdict = form.querySelector<HTMLElement>('[data-verdict]')!;
+      const update = () => {
+        let grade = 0;
+        let gradedWeight = 0;
+        for (const i of inputs) {
+          const w = Number(i.dataset.weight);
+          const v = Number(i.value);
+          grade += (v * w) / 100;
+          gradedWeight += w;
+          i.setAttribute('aria-valuetext', `${v.toFixed(1)} out of 10`);
+          form.querySelector<HTMLElement>(`[data-out="${i.dataset.in}"]`)!.textContent = v.toFixed(1);
+        }
+        const pending = Math.max(0, 100 - gradedWeight);
+        const need = Math.max(0, ((5 - grade) * 100) / pending);
+        verdict.textContent =
+          grade >= 5
+            ? 'You have already passed.'
+            : need > 10
+              ? `You would need ${fmt(need)}: out of reach.`
+              : `You need ${fmt(need)} in the final exam to pass.`;
+        verdict.classList.toggle('bad', need > 10);
+      };
+      form.addEventListener('input', update);
+      form.addEventListener('submit', (e) => e.preventDefault());
+      update();
+    }
+
+    // Entrada escalonada de las partes de cada sección a todo el ancho; sin script, todo se ve.
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) {
+            e.target.classList.add('in');
+            seen.unobserve(e.target);
+          }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    for (const field of document.querySelectorAll('.field, .foot')) {
+      const parts = field.querySelectorAll<HTMLElement>('h2:not(.sr), .sub, .say, .method p, figcaption, .lede, .jobs li, .cols ul, .letter > :not(.sr), .prompt, .fieldbox, .next, .reach div');
+      parts.forEach((el, i) => {
+        el.classList.add('rise');
+        el.style.setProperty('--i', String(i % 6));
+        seen.observe(el);
+      });
+    }
+
+    // El campo de contacto abre el correo con el mensaje escrito.
+    document.querySelector<HTMLFormElement>('.ask')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.currentTarget as HTMLFormElement;
+      const field = (name: string) => (f.elements.namedItem(name) as HTMLInputElement).value;
+      location.href = `${f.action}?subject=${encodeURIComponent(field('subject'))}&body=${encodeURIComponent(field('body'))}`;
+    });
+  </script>
+</Base>
