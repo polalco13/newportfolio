@@ -282,53 +282,263 @@ h1 {
 }
 
 /* ── Capítulos ──────────────────────────────────────────────────────────────── */
+/* Cada proyecto cabe en una pantalla y se queda fijo; el scroll solo mueve el escenario y abre la capa
+   activa. Los .stop son marcas invisibles: el escenario y la lista leen dónde están. */
 .chapter {
-  padding-top: 8svh;
+  position: relative;
 }
-.step {
-  min-height: 82svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.stop {
+  position: absolute;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  top: calc(var(--f) * 100%);
 }
-.step > p {
-  max-width: 40ch;
-}
-.step > :is(h2, h3) {
-  text-wrap: balance;
-}
-.step h3 {
-  transition: color 0.35s ease;
-}
-/* Solo con el escenario en marcha hay un paso «activo»; sin él, todos los titulares van en tinta. */
-html:has(.stage.live) .step h3 {
-  color: var(--muted);
-}
-html:has(.stage.live) .step.on h3,
-html:has(.stage.live) .step.who h3 {
-  color: var(--ink);
+.chapter .body {
+  padding: 12svh 0 6svh;
 }
 h2 {
   font-size: var(--t-display);
   font-weight: 620;
   line-height: 0.98;
   letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 h3 {
   font-size: var(--t-head);
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.025em;
-  max-width: 16ch;
 }
-.step p:not(.lede) {
+.chapter .lede {
   margin-top: 18px;
+  max-width: 38ch;
 }
-.close {
-  min-height: 100svh;
+.role {
+  margin-top: 14px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--accent);
+}
+.role span {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.layers {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+}
+.layer h3 {
+  font-size: var(--t-lede);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.layer button {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 7px 0;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.layer button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Con script, las capas que no tocan van en gris y se abren de una en una. */
+.js .layer button {
+  color: var(--muted);
+}
+.js .layer.on button,
+.layer button:hover {
+  color: var(--ink);
+}
+.js .layer.on button {
+  color: var(--accent);
+}
+.more {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.more > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.more p {
+  max-width: 44ch;
+  padding: 0 0 12px;
+}
+
+.figures {
+  margin: 26px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.figures div {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 6px;
+}
+.figures dt {
+  font-size: var(--t-head);
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.figures dd {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.35;
+  color: var(--muted);
+}
+.who {
+  margin-top: 22px;
+  max-width: 46ch;
+}
+
+.code {
+  margin-top: 18px;
+}
+.code summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--accent);
+}
+.code figure {
+  margin: 14px 0 0;
+  min-width: 0;
+}
+.code pre {
+  margin: 0;
+  padding: 18px 20px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow-x: auto;
+  font:
+    13.5px/1.6 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  tab-size: 2;
+}
+.code figcaption,
+.shots figcaption {
+  margin-top: 10px;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+
+/* La calculadora: la fórmula de GradeTracker, con dos notas que se mueven con el pulgar. */
+.calc {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--frost);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+}
+.calc .row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  font-size: var(--t-small);
+}
+/* El anillo de foco en acento no se ve sobre la tinta. */
+.calc :focus-visible {
+  outline-color: #7fdbe6;
+}
+.calc output {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.calc input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: #36b8c6;
+  cursor: pointer;
+}
+.calc .verdict {
+  grid-column: 1 / -1;
+  padding: 0;
+  font-size: var(--t-body);
+  font-weight: 600;
+  color: #7fdbe6;
+}
+.calc .verdict.bad {
+  color: #ffb4a3;
+}
+
+/* Portátiles de poca altura: todo un poco más prieto para que cada capítulo siga cabiendo en una pantalla. */
+@media (min-width: 861px) and (max-height: 940px) {
+  .chapter h2 {
+    font-size: clamp(36px, 3.6vw, 52px);
+  }
+  .chapter .lede {
+    margin-top: 12px;
+    font-size: var(--t-body);
+  }
+  .role {
+    margin-top: 10px;
+  }
+  .layers {
+    margin-top: 16px;
+  }
+  .layer button {
+    padding: 4px 0;
+  }
+  .more p {
+    padding-bottom: 8px;
+  }
+  .figures {
+    margin-top: 16px;
+  }
+  .figures dt {
+    font-size: 30px;
+  }
+  .who {
+    margin-top: 14px;
+    font-size: var(--t-small);
+  }
+  .code {
+    margin-top: 10px;
+  }
+}
+
+/* Escritorio con script: el capítulo se queda fijo una pantalla y medio mientras el escenario baja capas. */
+@media (min-width: 861px) {
+  .js .chapter:not(.flow) {
+    min-height: 200svh;
+  }
+  .js .chapter:not(.flow) .stop {
+    top: calc(50svh + var(--f) * (100% - 100svh));
+  }
+  .js .chapter:not(.flow) .body {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px 0;
+  }
+  .js .chapter:not(.flow) .more {
+    grid-template-rows: 0fr;
+  }
+  .js .chapter:not(.flow) .layer.on .more {
+    grid-template-rows: 1fr;
+  }
 }
 
 /* ── Teléfono: el escenario arriba, fijo, y la lectura pasa por debajo ──────── */
@@ -357,13 +567,14 @@ h3 {
   h2 {
     font-size: clamp(34px, 9.4vw, 56px);
   }
-  .step {
-    min-height: 62svh;
-    justify-content: flex-start;
-    padding-top: 6svh;
+  .chapter .body {
+    padding: 7svh 0 3svh;
   }
-  .close {
-    min-height: 54svh;
+  .figures {
+    gap: 14px;
+  }
+  .calc {
+    grid-template-columns: 1fr;
   }
   /* B2: las anclas, el enlace de salto y el foco no quedan debajo del escenario fijo. */
   .chapter,
@@ -382,7 +593,8 @@ h3 {
   .stage canvas,
   .poster,
   .stage-labels span,
-  .step h3,
+  .layer button,
+  .more,
   .btn,
   .ledger a,
   .shots img,
@@ -409,9 +621,15 @@ h3 {
   .split {
     display: block;
   }
-  .step {
-    min-height: 0;
-    padding: 24px 0;
+  .chapter {
+    min-height: 0 !important;
+  }
+  .chapter .body {
+    position: static !important;
+    height: auto !important;
+  }
+  .more {
+    grid-template-rows: 1fr !important;
   }
 }
 
@@ -460,106 +678,9 @@ h3 {
   color: var(--accent);
 }
 
-/* ── Dentro de un capítulo ──────────────────────────────────────────────────── */
-.role {
-  margin-top: 20px;
-  font-weight: 600;
-  color: var(--accent);
-}
-.step.who > p {
-  max-width: 44ch;
-}
-.figures {
-  margin: 36px 0 0;
-  display: grid;
-  gap: 18px;
-}
-.figures div {
-  display: grid;
-  grid-template-columns: 6.4em 1fr;
-  gap: 22px;
-  align-items: baseline;
-}
-.figures dt {
-  font-size: var(--t-head);
-  font-weight: 620;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.figures dd {
-  margin: 0;
-}
-.code {
-  margin: 26px 0 0;
-  min-width: 0;
-}
-.code pre {
-  margin: 0;
-  padding: 20px 22px;
-  background: var(--surface);
-  color: var(--ink);
-  overflow-x: auto;
-  font:
-    13.5px/1.6 ui-monospace,
-    'SF Mono',
-    Menlo,
-    monospace;
-  tab-size: 2;
-}
-.code figcaption,
-.shots figcaption {
-  margin-top: 10px;
-  font-size: var(--t-small);
-  color: var(--muted);
-}
-
-/* La calculadora: la fórmula de GradeTracker, con dos notas que se mueven con el pulgar. */
-.calc {
-  margin-top: 26px;
-  padding: 24px;
-  background: var(--ink);
-  color: var(--frost);
-  display: grid;
-  gap: 18px;
-}
-.calc .row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 16px;
-  font-size: var(--t-small);
-}
-/* B12: el anillo de foco en acento no se ve sobre la tinta. */
-.calc :focus-visible {
-  outline-color: #7fdbe6;
-}
-.calc output {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.calc input {
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 32px;
-  margin: 0;
-  accent-color: #36b8c6;
-  cursor: pointer;
-}
-.calc .verdict {
-  margin: 4px 0 0;
-  font-size: var(--t-lede);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  color: #7fdbe6;
-}
-.calc .verdict.bad {
-  color: #ffb4a3;
-}
-
 /* ── Secciones a todo el ancho ──────────────────────────────────────────────── */
 .field {
-  padding: clamp(96px, 14vw, 200px) var(--pad);
+  padding: clamp(72px, 9vw, 136px) var(--pad);
   position: relative;
   z-index: 3;
   background: var(--bg);
@@ -585,7 +706,7 @@ h3 {
   max-width: 12ch;
 }
 .method .say {
-  margin-top: 44px;
+  margin-top: 32px;
   max-width: none;
   color: var(--frost);
 }
@@ -603,7 +724,7 @@ h3 {
   color: #c3d0d5;
 }
 .method .ai {
-  margin-top: 64px;
+  margin-top: 44px;
   padding: 26px 28px;
   background: #2d4550;
   color: var(--frost);
@@ -642,14 +763,14 @@ h3 {
 .s-b {
   grid-column: 10 / span 3;
   grid-row: span 2;
-  margin-top: 12vh !important;
+  margin-top: 5vh !important;
 }
 .s-c {
   grid-column: 1 / span 5;
 }
 .s-d {
   grid-column: 6 / span 4;
-  margin-top: 8vh !important;
+  margin-top: 3vh !important;
 }
 
 .wideish {
@@ -664,7 +785,7 @@ h3 {
   grid-template-columns: 1.2fr 1.2fr auto;
 }
 .names {
-  margin-top: clamp(72px, 10vw, 140px);
+  margin-top: clamp(56px, 7vw, 96px);
 }
 .cols {
   columns: 3;
@@ -695,7 +816,7 @@ h3 {
   margin-bottom: 28px;
 }
 .letter p {
-  margin-top: 1.55em;
+  margin-top: 1em;
 }
 .letter p:first-of-type {
   margin-top: 0;
@@ -772,7 +893,7 @@ h3 {
   color: var(--muted);
 }
 .reach {
-  margin: 72px 0 0;
+  margin: 48px 0 0;
   display: grid;
   gap: 12px;
   font-size: var(--t-small);
@@ -800,7 +921,7 @@ h3 {
   grid-template-columns: 1fr auto 1fr;
   gap: 24px;
   align-items: baseline;
-  padding: 30svh var(--pad) 30px;
+  padding: 12svh var(--pad) 30px;
   font-size: var(--t-small);
   color: var(--muted);
   background: var(--bg);
@@ -865,10 +986,16 @@ h3 {
   .cols ul {
     font-size: var(--t-body);
   }
+  .names {
+    margin-top: 96px;
+  }
+  .prompt {
+    font-size: var(--t-lede);
+  }
   .foot {
     grid-template-columns: 1fr;
     gap: 8px;
-    padding-top: 20svh;
+    padding-top: 10svh;
   }
   .foot nav {
     flex-wrap: wrap;

@@ -1,9 +1,12 @@
 ---
 // /work: el portafolio de ingeniería, en inglés. Media pantalla es un escenario 3D fijo (work-stage.ts)
-// y la otra media, la columna de lectura; después, secciones a todo el ancho. Cada dato sale de
-// docs/work/evidence/ (hechos comprobados en los repos) y pasó una auditoría independiente el 01/12/2026:
-// antes de cambiar una cifra o una frase sobre quién hizo qué, comprobarla allí.
-// No se publica todavía: noindex y sin enlaces.
+// y la otra media, la columna de lectura; después, secciones a todo el ancho.
+// Cada proyecto cabe en una pantalla (qué es, mi papel, sus cinco capas, cifras y quién hizo qué) y se
+// queda fijo mientras el scroll mueve el escenario y resalta la capa activa: la información es directa
+// y el movimiento la acompaña. Los .stop invisibles marcan dónde cambia de capa.
+// Cada dato sale de docs/work/evidence/ (hechos comprobados en los repos) y pasó una auditoría
+// independiente el 01/12/2026: antes de cambiar una cifra o una frase sobre quién hizo qué, comprobarla
+// allí. No se publica todavía: noindex y sin enlaces.
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { LINKS } from '../content/copy';
@@ -16,11 +19,12 @@ import portrait from '../work/shots/retrato.jpg';
 
 const mail = `mailto:${LINKS.email}`;
 
-interface Step {
-  h: string;
-  p: string;
-  /** Código real del repositorio, tal cual. */
-  code?: { file: string; text: string };
+type Glyph = 'screen' | 'gate' | 'tables' | 'mail' | 'phone' | 'engine' | 'sheet' | 'file';
+interface Layer {
+  name: string;
+  /** Lo que se dibuja encima de la losa en el escenario. */
+  glyph: Glyph;
+  text: string;
   live?: 'grade';
 }
 interface Chapter {
@@ -29,10 +33,12 @@ interface Chapter {
   name: string;
   lede: string;
   role: string;
-  layers: string;
-  steps: Step[];
+  stack: string;
+  layers: Layer[];
   who: string;
   figures: [string, string][];
+  /** Código real del repositorio, tal cual. Solo de los repos que son míos. */
+  code?: { file: string; text: string }[];
 }
 
 const chapters: Chapter[] = [
@@ -40,36 +46,41 @@ const chapters: Chapter[] = [
     id: 'bitllets',
     kind: 'ticket',
     name: 'Bitllets.cat',
-    lede: 'A ticketing platform for clubs, wineries and promoters, with its site up at bitllets.cat. Follow one ticket from checkout to the door.',
+    lede: 'Ticketing for clubs, wineries and promoters, with its site up at bitllets.cat. Follow one ticket from checkout to the door.',
     role: 'Co-founder, with Joan Solé',
-    layers: 'Storefront:screen|Payment:gate|Database:tables|Email:mail|Door:phone',
-    steps: [
+    stack: 'Next.js · Expo · Supabase · Redsys',
+    layers: [
       {
-        h: 'It starts in the venue’s own shop.',
-        p: 'Each organisation sells under its own brand from one Next.js app, in Catalan and Spanish. Here the ticket is only a reservation: the stock is held for ten minutes while the buyer pays.',
+        name: 'Storefront',
+        glyph: 'screen',
+        text: 'Each organiser sells under its own brand from one Next.js app. Checkout holds the stock for ten minutes while the buyer pays.',
       },
       {
-        h: 'The venue’s bank takes the money.',
-        p: 'Every organiser connects its own Redsys terminal, so the platform never holds the cash. A payment counts only once the bank’s notification passes a signature check with that organisation’s key.',
+        name: 'Payment',
+        glyph: 'gate',
+        text: 'The organiser’s own Redsys terminal takes the money, so the platform never holds it. A payment counts only once the bank’s signature checks out.',
       },
       {
-        h: 'Postgres decides who can see it.',
-        p: 'The order lands in Supabase, where all 62 public tables have row-level security. A test compares the database’s policies with a reviewed list, so a new table cannot ship without one.',
+        name: 'Database',
+        glyph: 'tables',
+        text: 'All 62 public tables have row-level security, and a test compares the policies with a reviewed list.',
       },
       {
-        h: 'Then it becomes a signed code.',
-        p: 'Postgres signs each ticket with a key that never leaves the database. The QR carries that signature and reaches the buyer by email as a PDF.',
+        name: 'Email',
+        glyph: 'mail',
+        text: 'Postgres signs the QR with a key that never leaves the database, and the ticket goes out as a PDF.',
       },
       {
-        h: 'At the door it works with no signal.',
-        p: 'The door app, not yet in the stores, keeps a list of valid tickets on the phone, with no personal data. Offline it gives a verdict from that list and hands the scans in later; the server has the final say.',
+        name: 'Door',
+        glyph: 'phone',
+        text: 'The door app, not yet in the stores, judges scans offline from a list on the phone and hands them in later.',
       },
     ],
-    who: 'Joan wrote almost all of this system: the payments, the signing and the door. Three of its 123 merged pull requests are mine: password recovery that never reveals whether an address has an account, a fix for the Redsys key field and labels for the audit log. We make the product decisions together.',
+    who: 'Joan wrote almost all of this system. Mine are 3 of its 123 merged pull requests: password recovery that never reveals whether an address has an account, a fix for the Redsys key field and labels for the audit log. We make the product decisions together.',
     figures: [
-      ['62', 'public tables, every one behind row-level security'],
-      ['98', 'test files, 63 of them against a real database'],
-      ['123', 'pull requests merged, 3 of them mine'],
+      ['62', 'tables with row-level security'],
+      ['98', 'test files, 63 on a real database'],
+      ['123', 'merged pull requests, 3 mine'],
     ],
   },
   {
@@ -78,36 +89,54 @@ const chapters: Chapter[] = [
     name: 'Equipment rental',
     lede: 'A platform for companies that rent sound and lighting for events. Follow one quote from a customer’s click to the van.',
     role: 'Sole engineer, co-founded with a partner from the trade',
-    layers: 'Widget:screen|Pricing:engine|Availability:tables|Deposit:sheet|Warehouse:phone',
-    steps: [
+    stack: 'Next.js · Supabase · Cloudflare Workers',
+    layers: [
       {
-        h: 'A customer asks on the company’s site.',
-        p: 'Each rental company embeds a widget in its own website. The customer picks dates and equipment and sees a firm price straight away, in that company’s branding.',
+        name: 'Widget',
+        glyph: 'screen',
+        text: 'Embedded on each company’s own site: the customer picks dates and equipment and sees a firm price straight away.',
       },
       {
-        h: 'Prices are calculated in whole cents.',
-        p: 'One pricing package runs in the widget and on the server, so both always agree. The server recalculates every quote and never accepts a total sent by the browser.',
-        code: {
-          file: 'packages/core/src/pricing.ts',
-          text: `/** El porcentaje en centésimas enteras (33,3 % → 3330), para calcular sin coma flotante. */
+        name: 'Pricing',
+        glyph: 'engine',
+        text: 'Whole cents, in one package shared by the widget and the server. The server recalculates every quote and never trusts the browser’s total.',
+      },
+      {
+        name: 'Availability',
+        glyph: 'tables',
+        text: 'Free units are the usable stock minus the busiest day in the range. A quote reserves nothing, so fake requests cannot empty the warehouse.',
+      },
+      {
+        name: 'Deposit',
+        glyph: 'sheet',
+        text: 'When the company marks the deposit received, one Postgres function locks the items in a fixed order and reserves all or nothing. Online payment is not built yet.',
+      },
+      {
+        name: 'Warehouse',
+        glyph: 'phone',
+        text: 'Serial-numbered units with QR labels, scanned at check-out and check-in. Damage found on return becomes an incident with photos.',
+      },
+    ],
+    who: 'All 37 commits are mine, written in three weeks. The pilot company has not loaded its inventory yet, so there are no usage figures. Still to do: a concurrency test with two connections, and CI.',
+    figures: [
+      ['379', 'pgTAP assertions in 15 files'],
+      ['241', 'unit tests in 26 files'],
+      ['37', 'commits, all mine'],
+    ],
+    code: [
+      {
+        file: 'packages/core/src/pricing.ts',
+        text: `/** El porcentaje en centésimas enteras (33,3 % → 3330), para calcular sin coma flotante. */
 const bp = (pct: number) => Math.round(pct * 100);
 /** n / d redondeado al entero, la mitad hacia arriba. Solo para n ≥ 0. */
 const divHalfUp = (n: number, d: number) => Math.floor((n + d / 2) / d);
 
 export const percentOf = (amount: Cents, pct: number): Cents =>
   divHalfUp(amount * bp(pct), 10_000);`,
-        },
       },
       {
-        h: 'The busiest day decides what is free.',
-        p: 'Free units are the usable stock minus the busiest single day in the range. Asking for a quote reserves nothing, so fake requests cannot empty the warehouse.',
-      },
-      {
-        h: 'A recorded deposit makes it firm.',
-        p: 'When the company marks the deposit as received (online payment is not built yet), one Postgres function locks the items in a fixed order, checks again and reserves everything or nothing. Row locks make two deposits for the same speakers wait their turn.',
-        code: {
-          file: 'supabase/migrations/…_sin_contar.sql',
-          text: `perform 1 from public.items i
+        file: 'supabase/migrations/…_sin_contar.sql',
+        text: `perform 1 from public.items i
 where i.tenant_id = p_tenant_id
   and i.id in (select l.item_id from public.quote_lines l
                where l.tenant_id = p_tenant_id
@@ -115,63 +144,59 @@ where i.tenant_id = p_tenant_id
                  and l.item_id is not null)
 order by i.id
 for update;`,
-        },
       },
-      {
-        h: 'Then the van is loaded by scanning.',
-        p: 'Every unit has a serial number and a printed label. Check-out and check-in are scanned with the phone, and damage found on return becomes an incident with photos.',
-      },
-    ],
-    who: 'Every commit is mine: 37 of them in three weeks. It runs on Cloudflare Workers with Supabase; the pilot company has not loaded its inventory yet, so there are no usage figures to show. Still to do: a concurrency test with two connections, and CI.',
-    figures: [
-      ['379', 'database assertions in 15 pgTAP files'],
-      ['241', 'unit tests in 26 files'],
-      ['21', 'public tables, all behind row-level security'],
     ],
   },
   {
     id: 'gradetracker',
     kind: 'grade',
     name: 'GradeTracker',
-    lede: 'A web app that tells university students in Catalonia what mark they still need to pass. Started in 2024, live at gradetracker.es. Follow one grade.',
+    lede: 'Tells university students in Catalonia what mark they still need to pass. Started in 2024, live at gradetracker.es. Follow one grade.',
     role: 'Author and maintainer',
-    layers: 'Sign-in:mail|Gradebook:screen|Grade engine:engine|Database:tables|Assistant:file',
-    steps: [
+    stack: 'Next.js · Supabase · OpenAI',
+    layers: [
       {
-        h: 'Sign-in is a single emailed link.',
-        p: 'There are no passwords. The link points at the app’s own domain, and the app exchanges its one-time token for a session.',
+        name: 'Sign-in',
+        glyph: 'mail',
+        text: 'A one-time link by email, exchanged for a session on the app’s own domain. No passwords.',
       },
       {
-        h: 'Each mark has a weight.',
-        p: 'Each task has a weight and a score from 0 to 10. An edit that would push the weights of a subject over 100% is refused.',
+        name: 'Gradebook',
+        glyph: 'screen',
+        text: 'Each task has a weight and a score out of 10. Weights that would add up to more than 100% are refused.',
       },
       {
-        h: 'The card works out what you need.',
-        p: 'It adds up the points already earned and spreads what is missing over the weight still to come. It rounds up: telling someone they need a 4.1 when it is 4.13 would leave them short.',
+        name: 'Grade engine',
+        glyph: 'engine',
+        text: 'Points earned, spread over the weight still to come, rounded up so nobody falls short.',
         live: 'grade',
-        code: {
-          file: 'src/lib/grades.ts',
-          text: `const grade = graded.reduce((sum, a) => sum + (a.score ?? 0) * (a.weight || 0), 0) / 100
+      },
+      {
+        name: 'Database',
+        glyph: 'tables',
+        text: 'Each student’s subjects live in one Supabase row that row-level security locks to its owner. Without an account, the browser keeps them.',
+      },
+      {
+        name: 'Assistant',
+        glyph: 'file',
+        text: 'The chat sees the same numbers, rounded down so a 4.996 is never called a pass. Five messages a day per address.',
+      },
+    ],
+    who: '131 of its 137 commits are mine; Joan Solé did the current redesign. In November 2026 I moved it from Firebase to Supabase and added CI that runs lint, type checks, tests and a build.',
+    figures: [
+      ['2024', 'first commit, still shipping'],
+      ['131', 'of 137 commits are mine'],
+      ['27', 'unit tests in 7 files'],
+    ],
+    code: [
+      {
+        file: 'src/lib/grades.ts',
+        text: `const grade = graded.reduce((sum, a) => sum + (a.score ?? 0) * (a.weight || 0), 0) / 100
 const pendingWeight = Math.max(0, 100 - gradedWeight)
 
 const requiredAverage =
   pendingWeight > 0 ? Math.max(0, ((PASS_MARK - grade) * 100) / pendingWeight) : null`,
-        },
       },
-      {
-        h: 'It is saved to a row that is only yours.',
-        p: 'Subjects are stored in the student’s own row in Supabase, and row-level security limits every statement to its owner. With no account, the app works from the browser alone.',
-      },
-      {
-        h: 'The assistant reads the same numbers.',
-        p: 'The chat receives each subject with the figures the screen shows, and the grade is rounded down there so a 4.996 is never called a pass. A limit of five messages a day per address slows abuse.',
-      },
-    ],
-    who: 'I wrote 131 of its 137 commits; Joan Solé did the current redesign. In November 2026 I moved it from Firebase to Supabase and added CI that runs lint, type checks, tests and a build.',
-    figures: [
-      ['2024', 'first commit, and still shipping'],
-      ['9', 'pull requests merged, with CI on each since November 2026'],
-      ['27', 'unit tests in 7 files'],
     ],
   },
   {
@@ -180,34 +205,39 @@ const requiredAverage =
     name: 'TocToc',
     lede: 'A native iPhone and Mac app that puts payments from all your banks in one list, with no server at all. Follow one payment.',
     role: 'Built with Joan Solé',
-    layers: 'Apple Pay:phone|Shortcut:engine|App:screen|Store:tables|Mac:file',
-    steps: [
+    stack: 'SwiftUI · SwiftData · App Intents',
+    layers: [
       {
-        h: 'You pay with your phone, as usual.',
-        p: 'In Spain an app cannot read Wallet payments: Apple’s FinanceKit only works in the US and the UK. So TocToc listens somewhere else.',
+        name: 'Apple Pay',
+        glyph: 'phone',
+        text: 'In Spain an app cannot read Wallet: Apple’s FinanceKit only works in the US and the UK. So TocToc listens somewhere else.',
       },
       {
-        h: 'A shortcut hands the payment over.',
-        p: 'An iOS automation fires when you pay with a card in Wallet and passes amount, merchant and card to an App Intent. The shortcut is generated by code and ships inside the app.',
+        name: 'Shortcut',
+        glyph: 'engine',
+        text: 'An iOS automation fires when you pay with a card in Wallet and hands amount, merchant and card to an App Intent.',
       },
       {
-        h: 'It is saved first and tidied after.',
-        p: 'The intent stores the payment before anything else, so it survives if iOS closes the app half-way. Then it cleans the merchant’s name and reuses the category you last gave that merchant.',
+        name: 'App',
+        glyph: 'screen',
+        text: 'The payment is saved first, so it survives if iOS closes the app half-way. Then the merchant’s name is cleaned and its last category reused.',
       },
       {
-        h: 'Everything stays on the device.',
-        p: 'SwiftData on the phone, with no accounts and no analytics. Every save timestamps the record, and every delete leaves a marker behind.',
+        name: 'Store',
+        glyph: 'tables',
+        text: 'SwiftData on the device: no server, no accounts, no analytics. Every save is timestamped and every delete leaves a marker.',
       },
       {
-        h: 'The Mac catches up from one file.',
-        p: 'The phone shares a copy by AirDrop and the Mac merges it. The newer change wins, a deletion wins unless the record changed after it, and when both devices have imported the same bank row, both keep the same copy.',
+        name: 'Mac',
+        glyph: 'file',
+        text: 'An AirDrop copy merges on the Mac: the newer change wins, and a deletion wins unless the record changed after it.',
       },
     ],
-    who: 'My part is the sync, the Mac app, the first intents and recurring payments. Joan wrote the bank import, the widget and the brand, and distributes it on TestFlight.',
+    who: 'Mine are the sync, the Mac app, the first intents and recurring payments. Joan wrote the bank import, the widget and the brand, and distributes it on TestFlight.',
     figures: [
-      ['238', 'tests, 199 of them also run on the Mac'],
+      ['238', 'tests, 199 also run on the Mac'],
       ['10', 'architecture decisions written down'],
-      ['105', 'commits in the first month, 84 of them mine'],
+      ['84', 'of 105 commits are mine'],
     ],
   },
 ];
@@ -241,6 +271,12 @@ const stack: [string, string[]][] = [
   ['Cloud', ['Cloudflare Workers', 'Vercel', 'Docker', 'GitHub Actions']],
   ['iOS and AI', ['SwiftUI', 'SwiftData', 'App Intents', 'Claude Code', 'OpenAI API']],
 ];
+
+/** Paradas de un capítulo: entrada (-1), una por capa y el cierre (n), repartidas de 0 a 1. */
+const stopsOf = (c: Chapter) => {
+  const layers = [-1, ...c.layers.map((_, i) => i), c.layers.length];
+  return layers.map((layer, k) => ({ layer, f: k / (layers.length - 1) }));
+};
 ---
 
 <Base
@@ -254,6 +290,9 @@ const stack: [string, string[]][] = [
   theme="day"
   noindex
 >
+  <script is:inline>
+    document.documentElement.classList.add('js');
+  </script>
   <a class="skip" href="#read">Skip to content</a>
   <header class="bar">
     <a class="mark" href="/work">Pol Alcoverro</a>
@@ -307,52 +346,78 @@ const stack: [string, string[]][] = [
 
         {
           chapters.map((c) => (
-            <section class="chapter" id={c.id} data-scene={c.id} data-kind={c.kind} data-layers={c.layers}>
-              <div class="step intro" data-stop data-layer="-1">
-                <h2>{c.name}</h2>
-                <p class="lede">{c.lede}</p>
-                <p class="role">{c.role}</p>
-              </div>
-              {c.steps.map((s, i) => (
-                <div class="step" data-stop data-layer={i}>
-                  <h3>{s.h}</h3>
-                  <p>{s.p}</p>
-                  {s.live === 'grade' && (
-                    <form class="calc" data-calc>
-                      <div class="row">
-                        <label for="g-a">Midterm, 30%</label>
-                        <output for="g-a" data-out="a" aria-live="off">7.2</output>
-                        <input id="g-a" type="range" min="0" max="10" step="0.1" value="7.2" data-in="a" data-weight="30" />
+            <section
+              class="chapter"
+              id={c.id}
+              data-scene={c.id}
+              data-kind={c.kind}
+              data-layers={c.layers.map((l) => `${l.name}:${l.glyph}`).join('|')}
+            >
+              {stopsOf(c).map((s) => (
+                <span class="stop" data-stop data-layer={s.layer} style={`--f:${s.f}`} />
+              ))}
+              <div class="body">
+                <div class="inner">
+                  <h2>{c.name}</h2>
+                  <p class="lede">{c.lede}</p>
+                  <p class="role">
+                    {c.role}
+                    <span> · {c.stack}</span>
+                  </p>
+                  <ol class="layers">
+                    {c.layers.map((l, i) => (
+                      <li class="layer" data-row={i}>
+                        <h3>
+                          <button type="button" data-goto={i}>
+                            {l.name}
+                          </button>
+                        </h3>
+                        <div class="more">
+                          <div>
+                            <p>{l.text}</p>
+                            {l.live === 'grade' && (
+                              <form class="calc" data-calc>
+                                <div class="row">
+                                  <label for="g-a">Midterm, 30%</label>
+                                  <output for="g-a" data-out="a" aria-live="off">7.2</output>
+                                  <input id="g-a" type="range" min="0" max="10" step="0.1" value="7.2" data-in="a" data-weight="30" />
+                                </div>
+                                <div class="row">
+                                  <label for="g-b">Lab work, 20%</label>
+                                  <output for="g-b" data-out="b" aria-live="off">8.5</output>
+                                  <input id="g-b" type="range" min="0" max="10" step="0.1" value="8.5" data-in="b" data-weight="20" />
+                                </div>
+                                <p class="verdict" data-verdict aria-live="polite">
+                                  You need 2.3 in the final exam to pass.
+                                </p>
+                              </form>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  <dl class="figures">
+                    {c.figures.map(([n, t]) => (
+                      <div>
+                        <dt>{n}</dt>
+                        <dd>{t}</dd>
                       </div>
-                      <div class="row">
-                        <label for="g-b">Lab work, 20%</label>
-                        <output for="g-b" data-out="b" aria-live="off">8.5</output>
-                        <input id="g-b" type="range" min="0" max="10" step="0.1" value="8.5" data-in="b" data-weight="20" />
-                      </div>
-                      <p class="verdict" data-verdict aria-live="polite">
-                        You need 2.3 in the final exam to pass.
-                      </p>
-                    </form>
-                  )}
-                  {s.code && (
-                    <figure class="code">
-                      <pre tabindex="0" role="region" aria-label={`Code from ${s.code.file}`}><code>{s.code.text}</code></pre>
-                      <figcaption>{s.code.file}</figcaption>
-                    </figure>
+                    ))}
+                  </dl>
+                  <p class="who">{c.who}</p>
+                  {c.code && (
+                    <details class="code">
+                      <summary>See the code</summary>
+                      {c.code.map((k) => (
+                        <figure>
+                          <pre tabindex="0" role="region" aria-label={`Code from ${k.file}`}><code>{k.text}</code></pre>
+                          <figcaption>{k.file}</figcaption>
+                        </figure>
+                      ))}
+                    </details>
                   )}
                 </div>
-              ))}
-              <div class="step who" data-stop data-layer={c.steps.length}>
-                <h3>Who built what.</h3>
-                <p>{c.who}</p>
-                <dl class="figures">
-                  {c.figures.map(([n, t]) => (
-                    <div>
-                      <dt>{n}</dt>
-                      <dd>{t}</dd>
-                    </div>
-                  ))}
-                </dl>
               </div>
             </section>
           ))
@@ -524,6 +589,81 @@ const stack: [string, string[]][] = [
       a.addEventListener('blur', () => set(false));
     }
 
+    // ── Capa activa ─────────────────────────────────────────────────────────────
+    // Independiente del 3D (funciona sin WebGL): la parada más cercana a la línea de lectura decide qué
+    // capa se abre. La misma línea que usa el escenario: el centro de la ventana, o lo que queda bajo el
+    // escenario fijo en el móvil.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chapters = [...document.querySelectorAll<HTMLElement>('.chapter')];
+    const readingLine = () => {
+      if (!stage) return innerHeight / 2;
+      const r = stage.getBoundingClientRect();
+      const pinned = getComputedStyle(stage).position === 'sticky' && r.width > innerWidth * 0.9;
+      return pinned ? r.height + (innerHeight - r.height) * 0.45 : innerHeight / 2;
+    };
+    const sync = () => {
+      const line = readingLine();
+      for (const ch of chapters) {
+        const box = ch.getBoundingClientRect();
+        if (box.bottom < -innerHeight || box.top > innerHeight * 2) continue;
+        let active = -1;
+        let best = Infinity;
+        for (const s of ch.querySelectorAll<HTMLElement>('.stop')) {
+          const d = Math.abs(s.getBoundingClientRect().top - line);
+          if (d < best) {
+            best = d;
+            active = Number(s.dataset.layer);
+          }
+        }
+        ch.querySelectorAll<HTMLElement>('.layer').forEach((row, i) => row.classList.toggle('on', i === active));
+      }
+    };
+    let queued = false;
+    addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          sync();
+        });
+      },
+      { passive: true },
+    );
+
+    // Cada capítulo se queda fijo si cabe en la ventana con su capa más larga abierta; si no (pantalla baja,
+    // código abierto), fluye como texto normal.
+    const fit = () => {
+      for (const ch of chapters) {
+        const inner = ch.querySelector<HTMLElement>('.inner')!;
+        const mores = [...ch.querySelectorAll<HTMLElement>('.more > div')];
+        const open = mores.reduce((sum, m) => sum + (m.parentElement as HTMLElement).offsetHeight, 0);
+        const need = inner.scrollHeight - open + Math.max(0, ...mores.map((m) => m.scrollHeight)) + 32;
+        ch.classList.toggle('flow', need > innerHeight || !!ch.querySelector('details[open]'));
+      }
+      sync();
+    };
+    for (const d of document.querySelectorAll('.chapter details')) d.addEventListener('toggle', fit);
+    addEventListener('resize', fit);
+    document.fonts?.ready.then(fit);
+    fit();
+
+    // Tocar una capa lleva el scroll hasta su parada, y el foco de teclado la abre.
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-goto]')) {
+      b.addEventListener('click', () => {
+        const ch = b.closest('.chapter')!;
+        const stop = ch.querySelector<HTMLElement>(`.stop[data-layer="${b.dataset.goto}"]`);
+        if (!stop) return;
+        scrollTo({ top: scrollY + stop.getBoundingClientRect().top - readingLine(), behavior: reduce ? 'auto' : 'smooth' });
+      });
+    }
+    for (const row of document.querySelectorAll<HTMLElement>('.layer')) {
+      row.addEventListener('focusin', () => {
+        row.parentElement!.querySelectorAll('.layer').forEach((r) => r.classList.toggle('on', r === row));
+      });
+    }
+
     // La calculadora usa la misma fórmula que GradeTracker (src/lib/grades.ts): puntos ganados,
     // peso que queda y redondeo hacia arriba a una décima.
     const fmt = (v: number) => (Math.ceil(v * 10 - 1e-9) / 10).toFixed(1);
@@ -557,7 +697,6 @@ const stack: [string, string[]][] = [
     }
 
     // Entrada escalonada de las partes de cada sección a todo el ancho; sin script, todo se ve.
-    document.documentElement.classList.add('js');
     const seen = new IntersectionObserver(
       (entries) => {
         for (const e of entries)

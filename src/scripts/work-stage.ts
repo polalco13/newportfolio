@@ -637,8 +637,8 @@ export async function mountStage(root: HTMLElement): Promise<void> {
           const y0 = slabY(stack, i0) + 0.12;
           const y1 = slabY(stack, Math.min(i0 + 1, n - 1)) + 0.12;
           // Sale por delante de la capa, se levanta para que se lea y se posa en la siguiente.
-          tmpV.set(-0.35 - arc * 0.3, lerp(y0, y1, u) + arc * 0.25, 0.35 + arc * 2.0);
-          tmpE.set(-Math.PI / 2 + arc * 1.25, 0.2 + arc * 0.45, 0);
+          tmpV.set(-0.35 - arc * 0.12, lerp(y0, y1, u) + arc * 0.3, 0.35 + arc * 1.1);
+          tmpE.set(-Math.PI / 2 + arc * 0.9, 0.2 + arc * 0.3, 0);
           scale = 0.82 + arc * 0.1;
         }
         actor.repaint(Math.round(clamp(p, 0, n - 1)));
