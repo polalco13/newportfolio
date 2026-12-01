@@ -145,13 +145,28 @@ a {
   font-size: 4.6em;
 }
 .poster .p-pay {
-  left: 52%;
+  left: 42%;
   top: 66%;
   width: 17%;
   aspect-ratio: 0.52;
   background: #16242a;
   color: var(--frost);
   transform: rotate(5deg);
+}
+.poster .p-cover {
+  left: 70%;
+  top: 68%;
+  width: 21%;
+  aspect-ratio: 1;
+  background: #6e58be;
+  color: var(--frost);
+  transform: rotate(-6deg);
+}
+.p-cover span {
+  margin-top: auto;
+  font-size: 1.6em;
+  font-weight: 600;
+  color: var(--frost);
 }
 .p-pay span {
   color: #a9bac1;

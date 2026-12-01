@@ -29,7 +29,7 @@ interface Layer {
 }
 interface Chapter {
   id: string;
-  kind: 'ticket' | 'quote' | 'grade' | 'payment';
+  kind: 'ticket' | 'quote' | 'grade' | 'cover' | 'payment';
   name: string;
   lede: string;
   role: string;
@@ -200,6 +200,47 @@ const requiredAverage =
     ],
   },
   {
+    id: 'batty',
+    kind: 'cover',
+    name: 'Batty',
+    lede: 'A music player for iPhone, Mac and CarPlay where the album cover paints the app. Follow one song from search to the car.',
+    role: 'Contributor, with Joan Solé',
+    stack: 'SwiftUI · SwiftData · CarPlay · WebKit',
+    layers: [
+      {
+        name: 'Search',
+        glyph: 'screen',
+        text: 'Songs, artists and charts from YouTube Music’s catalogue. I built Explore, the artist pages, the lyrics and the Spotify-style home, search and library.',
+      },
+      {
+        name: 'Player',
+        glyph: 'engine',
+        text: 'Playback runs through YouTube’s web player in a hidden WebKit view, driven from Swift through a JavaScript bridge.',
+      },
+      {
+        name: 'Lock screen',
+        glyph: 'gate',
+        text: 'Locking the phone made WebKit pause the video. A script inside the player now resumes it in about 9 ms instead of 300, measured in the simulator.',
+      },
+      {
+        name: 'Car',
+        glyph: 'phone',
+        text: 'In the car the hidden video was eating the audio’s bandwidth, so it is now capped at 144p. CarPlay fetches covers at the car’s size, row by row.',
+      },
+      {
+        name: 'Library',
+        glyph: 'tables',
+        text: 'SwiftData synced through iCloud between iPhone and Mac, with no account. Playlists import from a CSV, without the 100-song limit of a link.',
+      },
+    ],
+    who: 'Joan started it and owns the repository; 24 of its 53 merged pull requests are mine. It is not on the App Store yet: playing YouTube in the background and the rights to the lyrics are still open questions.',
+    figures: [
+      ['24', 'of 53 merged pull requests are mine'],
+      ['9 ms', 'to resume after a lock, from 300'],
+      ['112', 'test cases in 21 files'],
+    ],
+  },
+  {
     id: 'toctoc',
     kind: 'payment',
     name: 'TocToc',
@@ -246,6 +287,7 @@ const ledger: [string, string, string, string, string][] = [
   ['#bitllets', 'Bitllets.cat', 'Ticketing platform', '2026', 'ticket'],
   ['#rental', 'Equipment rental', 'Multi-tenant SaaS', '2026', 'quote'],
   ['#gradetracker', 'GradeTracker', 'Grades for students', '2024', 'grade'],
+  ['#batty', 'Batty', 'Music for iPhone and CarPlay', '2026', 'cover'],
   ['#toctoc', 'TocToc', 'iPhone and Mac app', '2026', 'payment'],
 ];
 
@@ -282,7 +324,7 @@ const stopsOf = (c: Chapter) => {
 <Base
   lang="en"
   title="Pol Alcoverro · Full-stack engineer"
-  description="Four products followed end to end: a ticket, a quote, a grade and a payment, from the interface to the database."
+  description="Five products followed end to end: a ticket, a quote, a grade, a song and a payment, from the interface to the database."
   canonical="/work"
   alternates={[]}
   ogImage="/og/dev-en.png"
@@ -312,6 +354,7 @@ const stopsOf = (c: Chapter) => {
           <div class="p p-ticket"><b>bitllets.cat</b><span>General admission · 1 ticket</span><strong>18,00 €</strong></div>
           <div class="p p-quote"><b>Quote</b><span>2 × Line array</span><span>8 × LED par</span><span>1 × Mixer</span><strong>441,00 €</strong></div>
           <div class="p p-grade"><span>Calculus II · final exam</span><strong>2,3</strong><span>is what you need to pass</span></div>
+          <div class="p p-cover"><b>Now playing</b><span>batty</span></div>
           <div class="p p-pay"><b>TocToc</b><span>Bakery · card</span><strong>−3,40 €</strong></div>
         </div>
         <canvas></canvas>
@@ -322,7 +365,7 @@ const stopsOf = (c: Chapter) => {
         <section class="hero" data-scene="hero" data-stop data-layer="-1">
           <h1>I build products end to end.</h1>
           <p class="lede">
-            Full-stack engineer in Barcelona. Four products follow, each told by one object that travels through
+            Full-stack engineer in Barcelona. Five products follow, each told by one object that travels through
             every layer of its system.
           </p>
           <p class="acts">

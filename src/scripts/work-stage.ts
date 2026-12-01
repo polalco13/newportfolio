@@ -28,7 +28,7 @@ import {
   WebGLRenderer,
 } from 'three';
 
-type Kind = 'ticket' | 'quote' | 'grade' | 'payment';
+type Kind = 'ticket' | 'quote' | 'grade' | 'cover' | 'payment';
 type Glyph = 'screen' | 'gate' | 'tables' | 'mail' | 'phone' | 'engine' | 'sheet' | 'file';
 
 const C = {
@@ -45,7 +45,7 @@ const ACCENT = '#0d7480';
 const MUTED = '#5d6b72';
 const FONT = '"Hanken Grotesk Variable", system-ui, sans-serif';
 
-const KINDS: Kind[] = ['ticket', 'quote', 'grade', 'payment'];
+const KINDS: Kind[] = ['ticket', 'quote', 'grade', 'payment', 'cover'];
 const GAP_OPEN = 1.05;
 const GAP_CLOSED = 0.15;
 const SLAB = { w: 3.1, h: 0.1, d: 2.2 };
@@ -171,6 +171,31 @@ const PAINT: Record<Kind, Painter> = {
     ctx.font = `600 ${w * 0.06}px ${FONT}`;
     ctx.fillText('is what you need to pass', w * 0.1, h * 0.93);
   },
+  // La carátula de Batty: su color pinta la app, así que cambia en cada capa.
+  cover(ctx, w, h, state) {
+    const tones = [
+      ['#6e58be', '#f7f9fa'],
+      ['#f06a1c', '#1f1a33'],
+      ['#6f8bb8', '#f7f9fa'],
+      ['#b5f23d', '#1f1a33'],
+      ['#0d7480', '#f7f9fa'],
+    ];
+    const [bg, fg] = tones[clamp(state, 0, tones.length - 1)];
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = fg;
+    ctx.font = `600 ${w * 0.075}px ${FONT}`;
+    ctx.fillText('Now playing', w * 0.09, h * 0.15);
+    // Ondas de la canción, de alturas fijas.
+    const bars = [0.35, 0.6, 0.85, 0.5, 0.95, 0.7, 0.4, 0.8, 0.55, 0.3, 0.65, 0.45];
+    const bw = (w * 0.82) / bars.length;
+    bars.forEach((b, i) => {
+      const bh = h * 0.42 * b;
+      ctx.fillRect(w * 0.09 + i * bw, h * 0.66 - bh, bw * 0.55, bh);
+    });
+    ctx.font = `700 ${w * 0.15}px ${FONT}`;
+    ctx.fillText('batty', w * 0.09, h * 0.9);
+  },
   payment(ctx, w, h) {
     ctx.fillStyle = INK;
     ctx.fillRect(0, 0, w, h);
@@ -215,6 +240,9 @@ function makeActor(kind: Kind): Actor {
   } else if (kind === 'payment') {
     size = [0.78, 1.5];
     px = [512, 984];
+  } else if (kind === 'cover') {
+    size = [1.3, 1.3];
+    px = [640, 640];
   } else {
     size = [1.15, 1.55];
     px = [640, 862];
@@ -258,8 +286,8 @@ function makeActor(kind: Kind): Actor {
     size,
     state: -1,
     repaint(wanted) {
-      // Solo la entrada cambia de dibujo con la capa; los demás se pintan una vez.
-      const state = kind === 'ticket' ? wanted : 0;
+      // Solo la entrada y la carátula cambian de dibujo con la capa; los demás se pintan una vez.
+      const state = kind === 'ticket' || kind === 'cover' ? wanted : 0;
       if (state === actor.state) return;
       actor.state = state;
       PAINT[kind](ctx, px[0], px[1], state);
@@ -521,7 +549,8 @@ export async function mountStage(root: HTMLElement): Promise<void> {
     [-0.55, 1.25, 0.5, -0.14],
     [1.05, 0.1, -0.6, 0.1],
     [-1.05, -0.75, -0.3, 0.12],
-    [0.45, -1.45, 0.8, -0.08],
+    [0.15, -1.5, 0.8, -0.08],
+    [1.15, -1.6, -0.4, 0.12],
   ];
   const tmpQ = new Quaternion();
   const tmpE = new Euler(0, 0, 0, 'YXZ');
