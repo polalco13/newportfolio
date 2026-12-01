@@ -76,11 +76,11 @@ const chapters: Chapter[] = [
         text: 'The door app, not yet in the stores, judges scans offline from a list on the phone and hands them in later.',
       },
     ],
-    who: 'Joan wrote almost all of this system. Mine are 3 of its 123 merged pull requests: password recovery that never reveals whether an address has an account, a fix for the Redsys key field and labels for the audit log. We make the product decisions together.',
+    who: 'Built as equals with Joan Solé: there is no owner, and we share the product, the design and the code. CI checks every pull request, and fails if a migration that already shipped is edited.',
     figures: [
       ['62', 'tables with row-level security'],
       ['98', 'test files, 63 on a real database'],
-      ['123', 'merged pull requests, 3 mine'],
+      ['123', 'merged pull requests by version 0.25'],
     ],
   },
   {
@@ -182,10 +182,10 @@ for update;`,
         text: 'The chat sees the same numbers, rounded down so a 4.996 is never called a pass. Five messages a day per address.',
       },
     ],
-    who: '131 of its 137 commits are mine; Joan Solé did the current redesign. In November 2026 I moved it from Firebase to Supabase and added CI that runs lint, type checks, tests and a build.',
+    who: 'I started it in 2024 and Joan Solé joined for the current redesign. In November 2026 it moved from Firebase to Supabase and gained CI that runs lint, type checks, tests and a build.',
     figures: [
       ['2024', 'first commit, still shipping'],
-      ['131', 'of 137 commits are mine'],
+      ['9', 'pull requests, CI on each since November 2026'],
       ['27', 'unit tests in 7 files'],
     ],
     code: [
@@ -204,13 +204,13 @@ const requiredAverage =
     kind: 'cover',
     name: 'Batty',
     lede: 'A music player for iPhone, Mac and CarPlay where the album cover paints the app. Follow one song from search to the car.',
-    role: 'Contributor, with Joan Solé',
+    role: 'Co-built with Joan Solé',
     stack: 'SwiftUI · SwiftData · CarPlay · WebKit',
     layers: [
       {
         name: 'Search',
         glyph: 'screen',
-        text: 'Songs, artists and charts from YouTube Music’s catalogue. I built Explore, the artist pages, the lyrics and the Spotify-style home, search and library.',
+        text: 'Songs, artists and charts from YouTube Music’s catalogue, with Explore, artist pages, synced lyrics and a home, search and library in the style of Spotify.',
       },
       {
         name: 'Player',
@@ -233,9 +233,9 @@ const requiredAverage =
         text: 'SwiftData synced through iCloud between iPhone and Mac, with no account. Playlists import from a CSV, without the 100-song limit of a link.',
       },
     ],
-    who: 'Joan started it and owns the repository; 24 of its 53 merged pull requests are mine. It is not on the App Store yet: playing YouTube in the background and the rights to the lyrics are still open questions.',
+    who: 'Built as equals with Joan Solé, with no owner. It is not on the App Store yet: playing YouTube in the background and the rights to the lyrics are still open questions.',
     figures: [
-      ['24', 'of 53 merged pull requests are mine'],
+      ['53', 'pull requests merged in its first eleven days'],
       ['9 ms', 'to resume after a lock, from 300'],
       ['112', 'test cases in 21 files'],
     ],
@@ -245,7 +245,7 @@ const requiredAverage =
     kind: 'payment',
     name: 'TocToc',
     lede: 'A native iPhone and Mac app that puts payments from all your banks in one list, with no server at all. Follow one payment.',
-    role: 'Built with Joan Solé',
+    role: 'Co-built with Joan Solé',
     stack: 'SwiftUI · SwiftData · App Intents',
     layers: [
       {
@@ -274,11 +274,11 @@ const requiredAverage =
         text: 'An AirDrop copy merges on the Mac: the newer change wins, and a deletion wins unless the record changed after it.',
       },
     ],
-    who: 'Mine are the sync, the Mac app, the first intents and recurring payments. Joan wrote the bank import, the widget and the brand, and distributes it on TestFlight.',
+    who: 'Built as equals with Joan Solé, with no owner. It reaches testers through TestFlight and is not on the App Store.',
     figures: [
       ['238', 'tests, 199 also run on the Mac'],
       ['10', 'architecture decisions written down'],
-      ['84', 'of 105 commits are mine'],
+      ['23', 'versions in the changelog in 30 days'],
     ],
   },
 ];
