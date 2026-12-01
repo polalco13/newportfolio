@@ -1,5 +1,5 @@
 // Genera las imágenes para compartir (1200×630) con Chrome sin interfaz: la del vestíbulo (og.html) y,
-// por idioma, las de /alco y /dev (og-sub.html).
+// por idioma, las de /alco y /dev (og-sub.html), y la de /work (og-work.html).
 // CHROME=/ruta/al/binario si Chrome no está en la ruta de macOS.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -15,6 +15,8 @@ mkdirSync(outDir, { recursive: true });
 // descarta las imágenes grandes); las de /dev son tinta plana y en PNG pesan 60 KB.
 const shots = [['home', `${template}?v=home`, 'jpg']];
 for (const page of ['alco', 'dev']) for (const lang of ['es', 'ca', 'en']) shots.push([`${page}-${lang}`, `${sub}?page=${page}&lang=${lang}`, page === 'alco' ? 'jpg' : 'png']);
+// /work: mismo reparto que su portada, con las piezas del escenario 3D (og-work-stage.png).
+shots.push(['work', new URL('./og-work.html', import.meta.url).href, 'png']);
 
 for (const [variant, url, format] of shots) {
   const out = fileURLToPath(new URL(`${variant}.png`, outDir));
