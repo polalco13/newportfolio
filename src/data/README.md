@@ -36,6 +36,6 @@ Los textos fijos de la página (titular, «Cómo trabajo» y sus cuatro datos, e
 ## Cuidado con el YAML
 
 - Un texto con coma dentro de `{ es: …, ca: … }` parte el mapa: escríbelo en varias líneas
-  (`es: Cardona, presencial`).
+  (`es: Manresa, presencial`).
 - Un texto que empieza por comilla, `#`, `:`, `[` o `{` va entre comillas.
 - `TODO(pol)` en un comentario marca lo que falta confirmar; no sale en la web.
