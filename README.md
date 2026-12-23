@@ -1,5 +1,7 @@
 # polalco.com
 
+[![CI](https://github.com/polalco13/newportfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/polalco13/newportfolio/actions/workflows/ci.yml)
+
 My personal site, one screen with one sentence to complete: "I'm looking for a DJ for a wedding, on 14 June in Girona". Send it and the email is already written. Behind it there is a courtyard in 3D where a sculpture of hanging letters casts two shadows, and each wall reads a different word from your sentence.
 
 **Live:** [polalco.com](https://www.polalco.com)
