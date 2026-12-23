@@ -83,8 +83,8 @@ export class Encuadre {
     if (ya) this.marco = [...this.meta];
   }
 
-  /** Acerca el encuadre a su sitio y coloca la cámara (lado y alto, en metros). Devuelve si todavía se mueve. */
-  paso(dt: number, lado: number, alto: number) {
+  /** Acerca el encuadre a su sitio y coloca la cámara (lado, alto y avance, en metros). Devuelve si todavía se mueve. */
+  paso(dt: number, lado: number, alto: number, avance = 0) {
     const a = 1 - Math.exp(-3.2 * dt);
     let lejos = 0;
     this.meta.forEach((m, i) => {
@@ -93,7 +93,7 @@ export class Encuadre {
       this.marco[i]! += d * a;
     });
     const c = this.camara;
-    c.position.copy(this.ojo).addScaledVector(this.der, lado);
+    c.position.copy(this.ojo).addScaledVector(this.der, lado).addScaledVector(this.frente, avance);
     c.position.y += alto;
     c.lookAt(this.mira);
     c.updateMatrixWorld();
@@ -110,6 +110,19 @@ export class Encuadre {
     const { origin: o, direction: d } = this.rayo.ray;
     const t = (['x', 'z', 'y'] as const).map((k) => (d[k] < 0 ? -o[k] / d[k] : Infinity));
     return (['quien', 'que', 'detalle'] as const)[t.indexOf(Math.min(...t))]!;
+  }
+  /** Dónde cae en la pantalla (px) un punto del patio. */
+  enPantalla(x: number, y: number, z: number) {
+    const p = new Vector3(x, y, z).project(this.camara);
+    return { x: (p.x * 0.5 + 0.5) * this.w, y: (0.5 - p.y * 0.5) * this.h };
+  }
+  /** El punto a una altura dada bajo un punto de la pantalla (px), y cuántos px mide allí un metro de alto. */
+  enPlano(x: number, y: number, alto: number) {
+    this.rayo.setFromCamera(new Vector2((x / this.w) * 2 - 1, 1 - (y / this.h) * 2), this.camara);
+    const { origin: o, direction: d } = this.rayo.ray;
+    const t = (o.y - alto) / Math.max(-d.y, 0.05);
+    const p = { x: o.x + d.x * t, z: o.z + d.z * t };
+    return { ...p, metro: this.enPantalla(p.x, alto, p.z).y - this.enPantalla(p.x, alto + 1, p.z).y };
   }
   /** El punto de la pintura bajo un punto de la pantalla, si lo hay. */
   enPintura(x: number, y: number, radio: number, nivel: number) {

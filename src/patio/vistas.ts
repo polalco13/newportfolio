@@ -24,6 +24,8 @@ export interface Vista {
   /** En vertical las palabras se pegan a la esquina y se encogen hasta caber: [margen, largo máximo] y toldo. */
   cabe?: { a: [number, number]; b: [number, number]; c: number; d: number };
   estira: number;
+  /** Chaflán de las letras (m): un par de píxeles en cada formato. */
+  bisel: number;
   /** Capas de cada letra, y tamaño, muestras y nivel de lectura del mapa de sombra. */
   capas: number;
   mapa: number;
@@ -32,6 +34,10 @@ export interface Vista {
   /** Cuánto se mueve la cámara sola y con el ratón. */
   deriva: number;
   paralaje: number;
+  /** La llegada: la cámara baja hasta la pintura mientras las letras se hunden (m: de lado, de alto y hacia delante). */
+  llegada: [number, number, number];
+  /** El peluche: dónde saca la cabeza (0-1 del ancho, y del alto libre para el patio) y cuánto ocupa de ese alto. */
+  peluche: [number, number, number];
   /** Metros que cubre la pintura con olas, y hasta dónde llega el muro derecho. */
   lado: number;
   vano: number;
@@ -56,8 +62,8 @@ export const VISTAS: Record<'d' | 'm', Vista> = {
     H: 1.36, m: 1.53, mSuelo: 1.38,
     centro: [4.4, 1.3, 3.36], a: [3.5, 1.98], b: [4.6, 1.98], c: [4.2, 3.22],
     ib: 3.1, ia: 1.9, estira: 1,
-    capas: 56, mapa: 1024, taps: 7, lod: 1.4,
-    deriva: 0.1, paralaje: 0.42, lado: 10.5, vano: 6.95,
+    bisel: 0.011, capas: 56, mapa: 1024, taps: 7, lod: 1.4,
+    deriva: 0.1, paralaje: 0.42, llegada: [-0.9, -1.5, 1.5], peluche: [0.8, 1.02, 0.5], lado: 10.5, vano: 6.95,
     hojas: [[2.3, 1.1, 2.6, 3.5, 1, 0], [2.12, 1.22, 2.4, 4.02, 1, 2.2]],
     palmas: {
       PALMAS_A: '1.',
@@ -76,8 +82,8 @@ export const VISTAS: Record<'d' | 'm', Vista> = {
     H: 1.42, m: 1.75, mSuelo: 1.72,
     centro: [2.72, 1.72, 2], a: [1.12, 2.42], b: [1.72, 2.42], c: [2.2, 1.55],
     ib: 2, ia: 1.15, min: 0.72, cabe: { a: [0.3, 1.62], b: [0.3, 2.72], c: 2.75, d: 2 }, estira: 1.3,
-    capas: 40, mapa: 768, taps: 5, lod: 1.8,
-    deriva: 0.05, paralaje: 0.2, lado: 7.5, vano: 99,
+    bisel: 0.016, capas: 44, mapa: 768, taps: 5, lod: 1.8,
+    deriva: 0.05, paralaje: 0.3, llegada: [-0.5, -1.55, 1.1], peluche: [0.76, 0.86, 0.31], lado: 7.5, vano: 99,
     hojas: [],
     palmas: {
       PALMAS_A: '1.',

@@ -1,6 +1,6 @@
 // La frase de la portada: cambia de oficio, elige para qué, escribe cuándo y dónde, y prepara el correo.
 // El patio (scripts/patio.ts) escucha los cambios con frase.al() y también puede cambiarla.
-import { INICIO, enlaceCorreo, mensaje, opcion, type Estado, type Frase, type Oficio, type Que } from '../content/frase';
+import { INICIO, atajo, enlaceCorreo, mensaje, opcion, type Estado, type Frase, type Oficio, type Que } from '../content/frase';
 
 export type Cambio = 'inicio' | 'quien' | 'que' | 'detalle' | 'enviar' | 'copiar';
 type Oyente = (estado: Estado, cambio: Cambio) => void;
@@ -206,9 +206,11 @@ document.querySelectorAll<HTMLAnchorElement>('.idiomas a').forEach((a) =>
     a.hash = new URLSearchParams({ que: estado.que, detalle: estado.detalle }).toString();
   }),
 );
+// Y un enlace directo (?para=boda) abre la frase ya elegida.
 const traido = new URLSearchParams(location.hash.slice(1));
+const elegida = traido.get('que') ?? atajo(location.search);
 for (const oficio of ['dj', 'ing'] as const) {
-  const o = t.que[oficio].find(({ id }) => id === traido.get('que'));
+  const o = t.que[oficio].find(({ id }) => id === elegida);
   if (o) Object.assign(estado, { quien: oficio, que: o.id, detalle: (traido.get('detalle') ?? '').slice(0, detalle.maxLength) });
 }
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);

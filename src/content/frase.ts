@@ -48,6 +48,10 @@ export interface Frase {
   /** El botón que para el patio, y el que lo vuelve a poner en marcha. */
   pausar: string;
   reanudar: string;
+  /** La etiqueta que cuelga de las letras mientras enseñan el gesto. */
+  pista: string;
+  /** El botón que pide permiso para mover la vista inclinando el móvil (solo en iPhone). */
+  mover: string;
 }
 
 export const FRASE: Record<Lang, Frase> = {
@@ -88,6 +92,8 @@ export const FRASE: Record<Lang, Frase> = {
     asunto: 'Asunto',
     pausar: 'Pausar la animación',
     reanudar: 'Reanudar la animación',
+    pista: 'Húndelas en la pintura',
+    mover: 'Mover la vista con el móvil',
   },
   ca: {
     rol: 'Enginyer de programari i DJ com a ALCO',
@@ -126,6 +132,8 @@ export const FRASE: Record<Lang, Frase> = {
     asunto: 'Assumpte',
     pausar: 'Atura l’animació',
     reanudar: 'Reprèn l’animació',
+    pista: 'Enfonsa-les a la pintura',
+    mover: 'Mou la vista amb el mòbil',
   },
   en: {
     rol: 'Software engineer, and DJ as ALCO',
@@ -164,10 +172,29 @@ export const FRASE: Record<Lang, Frase> = {
     asunto: 'Subject',
     pausar: 'Pause the animation',
     reanudar: 'Resume the animation',
+    pista: 'Dip them in the paint',
+    mover: 'Look around by tilting your phone',
   },
 };
 
 export const INICIO: Estado = { quien: 'dj', que: 'boda', detalle: '' };
+
+/** Enlaces directos: polalco.com/?para=boda abre la frase ya elegida. Valen los tres idiomas, sin tildes. */
+export const ATAJOS: Record<string, Que> = {
+  boda: 'boda', noces: 'boda', casament: 'boda', wedding: 'boda', dj: 'boda',
+  club: 'club', sala: 'club', discoteca: 'club',
+  fiesta: 'festa', festa: 'festa', party: 'festa',
+  marca: 'marca', evento: 'marca', acte: 'marca', brand: 'marca', event: 'marca',
+  datos: 'datos', dades: 'datos', data: 'datos', ingeniero: 'datos', enginyer: 'datos', engineer: 'datos', dev: 'datos',
+  web: 'web', app: 'web',
+  sistemas: 'integra', sistemes: 'integra', systems: 'integra', api: 'integra', integra: 'integra',
+  equipo: 'equipo', equip: 'equipo', team: 'equipo',
+};
+/** La elección de un enlace directo (location.search), si la trae y existe. */
+export function atajo(busqueda: string): Que | undefined {
+  const para = new URLSearchParams(busqueda).get('para')?.trim().toLowerCase() ?? '';
+  return Object.hasOwn(ATAJOS, para) ? ATAJOS[para] : undefined;
+}
 
 export const opcion = (t: Frase, e: Estado): Opcion => t.que[e.quien].find((o) => o.id === e.que) ?? t.que[e.quien][0]!;
 

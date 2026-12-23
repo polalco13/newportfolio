@@ -3,10 +3,12 @@
 
 /** Un tramo de tinta: dónde empieza y dónde acaba, abajo y arriba de la capa. */
 type Tramo = [number, number, number, number];
-/** Una caja de la pieza: su tramo a lo ancho (x) y su tramo a lo hondo (z). */
-export type Caja = [number, number, number, number, number, number, number, number];
-interface Glifo { w: number; img: HTMLCanvasElement; izq: Int16Array; der: Int16Array; capas: Tramo[][] }
-interface Letra { c: number; w: number; capas: Tramo[][] }
+/** Un tramo y la inclinación de sus dos bordes, abajo y arriba: con ella la luz corre lisa de una capa a otra. */
+interface Corte { t: Tramo; p: Tramo }
+/** Una caja de la pieza: su tramo a lo ancho (x) y su tramo a lo hondo (z), con sus inclinaciones. */
+export interface Caja { x: Tramo; z: Tramo; px: Tramo; pz: Tramo }
+interface Glifo { w: number; img: HTMLCanvasElement; izq: Int16Array; der: Int16Array; capas: Corte[][] }
+interface Letra { c: number; w: number; capas: Corte[][] }
 export interface Palabra { w: number; img: HTMLCanvasElement; letras: Letra[] }
 export interface Pieza { x: number; z: number; capas: Caja[][] }
 
@@ -18,6 +20,12 @@ const TOLDO = [2048, 1024] as const;
 
 const lienzo = (w = 0, h = 0) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const cuerpo = (ancho: Ancho, px: number) => `900 ${ancho} ${px}px Archivo`;
+
+/** Altura (0-1) a la que empieza la capa k: más finas arriba y abajo, que es donde las letras se curvan. */
+export const corte = (k: number, capas: number) => {
+  const u = k / capas;
+  return u + 0.6 * (0.5 - 0.5 * Math.cos(Math.PI * u) - u);
+};
 
 export function crearLetras(CAPAS: number) {
   const molde = lienzo();
@@ -69,42 +77,71 @@ export function crearLetras(CAPAS: number) {
     const img = lienzo(w, H);
     if (w) img.getContext('2d')!.drawImage(molde, -a, 0);
 
-    /** Tramos de tinta a la altura y (0 = línea base), con borde subpíxel. */
-    const tramos = (y: number) => {
-      const f = Math.min(HM - 1, Math.max(0, Math.round(HM - 1 - y))) + HOLGURA;
+    /** Tramos de tinta de una fila de píxeles (0 = la que pisa la línea base). El borde, donde la tinta cruza la mitad entre dos píxeles. */
+    const filas = new Map<number, [number, number][]>();
+    const fila = (r: number) => {
+      const n = Math.min(HM - 1, Math.max(0, r));
+      const hecha = filas.get(n);
+      if (hecha) return hecha;
+      const f = HM - 1 - n + HOLGURA;
       const l: [number, number][] = [];
-      let en = false;
-      let x0 = 0;
+      let x0 = -1;
+      let u = 0;
       for (let x = a; x <= b; x++) {
         const v = x < b ? al(x, f) : 0;
-        if (!en && v > 127) {
-          en = true;
-          x0 = x - (x > 0 ? al(x - 1, f) : 0) / 255;
-        } else if (en && v <= 127) {
-          en = false;
-          l.push([x0 - a, x + v / 255 - a]);
+        if (u > 127 !== v > 127) {
+          const borde = x - 0.5 + (127.5 - u) / (v - u) - a;
+          if (v > u) x0 = borde;
+          else l.push([x0, borde]);
         }
+        u = v;
       }
-      return l.filter(([p, q]) => q - p > 3);
+      const buenos = l.filter(([p, q]) => q - p > 3);
+      filas.set(n, buenos);
+      return buenos;
     };
-    const capas: Tramo[][] = [];
+    const cerca = (i: number, j: number) => Math.abs(i - j) < HM * 0.05;
+    const casan = (r: [number, number][], m: [number, number][]) => r.length === m.length && r.every(([i, j], n) => i < m[n]![1] && j > m[n]![0] && cerca(i, m[n]![0]) && cerca(j, m[n]![1]));
+    /** Tramos a una altura cualquiera, entre las dos filas que la rodean. Si no se parecen, hay un escalón y manda la fila de su lado. */
+    const tramos = (y: number, lado: 0 | 1) => {
+      const r = Math.floor(y - 0.5);
+      const [p, q] = [fila(r), fila(r + 1)];
+      const f = y - 0.5 - r;
+      return casan(p, q) ? p.map(([i, j], n) => [i + (q[n]![0] - i) * f, j + (q[n]![1] - j) * f] as [number, number]) : lado ? q : p;
+    };
+    const capas: Corte[][] = [];
+    const grueso = (k: number) => (corte(k + 1, CAPAS) - corte(k, CAPAS)) * HM;
     for (let k = 0; k < CAPAS; k++) {
-      const y0 = (k / CAPAS) * HM;
-      const y1 = ((k + 1) / CAPAS) * HM; // cada capa empieza donde acaba la de abajo
-      const m = tramos((y0 + y1) / 2 - 0.5);
-      const p = tramos(y0);
-      const q = tramos(y1 - 1);
-      const cerca = (i: number, j: number) => Math.abs(i - j) < HM * 0.05;
-      const casa = (r: [number, number][]) => r.length === m.length && r.every(([i, j], n) => i < m[n]![1] && j > m[n]![0] && cerca(i, m[n]![0]) && cerca(j, m[n]![1]));
+      const y0 = corte(k, CAPAS) * HM;
+      const y1 = corte(k + 1, CAPAS) * HM;
+      const m = fila(Math.floor((y0 + y1) / 2));
+      // El borde entre dos capas es el mismo número en las dos: así no asoma ningún diente.
+      const p = tramos(y0, 1);
+      const q = tramos(y1, 0);
+      const casa = (r: [number, number][]) => casan(r, m);
       const cp = casa(p);
       const cq = casa(q); // si la forma cambia dentro de la capa, manda la fila del medio
       capas.push(
         m.map(([i, j], n) => {
           const [pi, pj] = cp ? p[n]! : cq ? [2 * i - q[n]![0], 2 * j - q[n]![1]] : [i, j];
           const [qi, qj] = cq ? q[n]! : cp ? [2 * i - p[n]![0], 2 * j - p[n]![1]] : [i, j];
-          return [pi, pj, qi, qj] as Tramo;
+          const [a, b] = [(qi - pi) / (y1 - y0), (qj - pj) / (y1 - y0)];
+          return { t: [pi, pj, qi, qj], p: [a, b, a, b] } as Corte;
         }),
       );
+    }
+    // Donde dos capas comparten borde y no hay esquina, comparten también la inclinación.
+    for (let k = 0; k + 1 < CAPAS; k++) {
+      for (const abajo of capas[k]!) {
+        for (const lado of [0, 1] as const) {
+          const encima = capas[k + 1]!.find(({ t }) => t[lado] === abajo.t[lado + 2]);
+          if (!encima) continue;
+          const [a, b] = [abajo.p[lado]!, encima.p[lado + 2]!];
+          if (Math.abs(Math.atan(a) - Math.atan(b)) > 0.6) continue;
+          const [ga, gb] = [grueso(k), grueso(k + 1)];
+          abajo.p[lado + 2] = encima.p[lado] = (a * gb + b * ga) / (ga + gb);
+        }
+      }
     }
     if (w) {
       for (let y = 0; y < HM; y++) {
@@ -185,7 +222,7 @@ export function crearLetras(CAPAS: number) {
     for (const [g, s] of c.sitio) x.drawImage(g.img, 0, HOLGURA, g.w, HM, s * k * 512, 0, g.w * k * 512, 512);
     const letras = c.sitio.map(([g, s]) => {
       const m = (s + g.w / 2) * k;
-      return { c: m - w / 2, w: g.w * k, capas: g.capas.map((l) => l.map((t) => t.map((v) => (s + v) * k - m) as Tramo)) };
+      return { c: m - w / 2, w: g.w * k, capas: g.capas.map((l) => l.map(({ t, p }) => ({ t: t.map((v) => (s + v) * k - m), p: p.map((v) => v * c.r) }) as Corte)) };
     });
     return { w, img, letras };
   }
@@ -196,7 +233,8 @@ export function crearLetras(CAPAS: number) {
     return Array.from({ length: N }, (_, b) => {
       const B = que.letras[Math.floor((b * que.letras.length) / N)]!;
       const A = quien.letras[Math.floor((b * quien.letras.length) / N)]!;
-      return { x: B.c, z: -A.c, capas: B.capas.map((tx, k) => tx.flatMap(([p, q, r, s]) => A.capas[k]!.map(([e, f, g, h]) => [p, q, r, s, -f, -e, -h, -g] as Caja))) };
+      const alReves = ([e, f, g, h]: Tramo): Tramo => [-f, -e, -h, -g];
+      return { x: B.c, z: -A.c, capas: B.capas.map((l, k) => l.flatMap(({ t: x, p: px }) => A.capas[k]!.map(({ t, p }): Caja => ({ x, px, z: alReves(t), pz: alReves(p) })))) };
     });
   }
 

@@ -27,12 +27,14 @@ interface Contexto {
 const TOQUE = 6; // px a partir de los que un toque ya es arrastrar
 const FIRME = { fuerza: 210, freno: 25 };
 const SUELTO = { fuerza: 46, freno: 6.4 };
+const RECORRIDO = 16; // grados de inclinación que llevan la cámara hasta el tope
 
 export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, nivel, mandos, pausado, avisar }: Contexto) {
   const { giro } = escultura;
   const raton = { x: 0, y: 0, sx: 0, sy: 0 };
   let agarre: { id: number; x: number; y: number; base: number; max: number; pieza: boolean; tiron: number } | null = null;
   let toque = false;
+  let tocado = false;
   let ultima = 0;
 
   const radio = () => escultura.alto * 1.1;
@@ -62,6 +64,7 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
     if (agarre) return soltar(); // un segundo dedo es para ampliar la página
     if (mandos.ocupada() || e.button) return;
     lienzo.setPointerCapture(e.pointerId);
+    tocado = true;
     agarre = { id: e.pointerId, x: e.clientX, y: e.clientY, base: giro.v, max: 0, pieza: zona(e) === 'pieza', tiron: 0 };
     lienzo.classList.add('agarrado');
   }, { signal });
@@ -104,6 +107,21 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
   lienzo.addEventListener('pointerup', fin, { signal });
   lienzo.addEventListener('pointercancel', fin, { signal });
 
+  // Inclinar el móvil mueve la cámara. El centro es como se esté sujetando, y se va adaptando.
+  const inclina = { x: 0, y: 0 };
+  let centro: [number, number] | null = null;
+  function inclinar({ beta, gamma }: DeviceOrientationEvent) {
+    if (beta == null || gamma == null) return;
+    const giro = screen.orientation?.angle ?? 0;
+    const [lado, alto] = giro === 90 ? [beta, -gamma] : giro === 270 ? [-beta, gamma] : [gamma, beta];
+    if (!centro || Math.abs(lado - centro[0]) > 50 || Math.abs(alto - centro[1]) > 50) centro = [lado, alto]; // de pie, los ángulos dan la vuelta de golpe
+    centro[0] += (lado - centro[0]) * 0.004;
+    centro[1] += (alto - centro[1]) * 0.004;
+    const corto = (v: number) => Math.min(1, Math.max(-1, v / RECORRIDO));
+    inclina.x = corto(lado - centro[0]);
+    inclina.y = corto(alto - centro[1]);
+  }
+
   // El toque se atiende en click: en táctil el foco cambia después de pointerup, e iOS solo abre el teclado desde aquí.
   lienzo.addEventListener('click', (e) => {
     if (!toque) return;
@@ -132,6 +150,15 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
   return {
     raton,
     soltar,
+    /** Empieza a escuchar la inclinación del móvil. */
+    inclinar() {
+      removeEventListener('deviceorientation', inclinar);
+      addEventListener('deviceorientation', inclinar, { signal });
+    },
+    /** Si ya ha puesto la mano en el patio. */
+    get tocado() {
+      return tocado;
+    },
     /** Metros que la mano hunde las letras (negativo), o 0. */
     get tiron() {
       return agarre?.tiron ?? 0;
@@ -139,9 +166,11 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
     /** Suaviza el ratón; devuelve si hay algo en marcha. */
     paso(dt: number) {
       const a = 1 - Math.exp(-3 * dt);
-      raton.sx += (raton.x - raton.sx) * a;
-      raton.sy += (raton.y - raton.sy) * a;
-      return !!agarre || Math.abs(raton.x - raton.sx) + Math.abs(raton.y - raton.sy) > 0.01;
+      const x = raton.x || inclina.x;
+      const y = raton.y || inclina.y;
+      raton.sx += (x - raton.sx) * a;
+      raton.sy += (y - raton.sy) * a;
+      return !!agarre || Math.abs(x - raton.sx) + Math.abs(y - raton.sy) > (centro ? 0.06 : 0.01); // el pulso no cuenta
     },
   };
 }

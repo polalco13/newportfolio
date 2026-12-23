@@ -19,6 +19,7 @@ export function crearLuz(primera: Paleta) {
   const ahora = leer(primera);
   let meta = leer(primera);
   let mano = 1;
+  let nublado = 0;
   function pintar(p: Paleta, ya: boolean) {
     U.uPalB.value.forEach((v, i) => U.uPalA.value[i]!.copy(v));
     p.muros.forEach((m, i) => U.uPalB.value[i]!.copy(color(m)));
@@ -34,6 +35,10 @@ export function crearLuz(primera: Paleta) {
     get ritmo() {
       return ahora.ritmo;
     },
+    /** Una nube tapa el sol: 0 = despejado, 1 = tapado. Al irse, las sombras vuelven a escribirse. */
+    set nube(n: number) {
+      nublado = n;
+    },
     /** Devuelve si la pintura todavía avanza. */
     paso(dt: number, t: number) {
       mano = Math.min(1, mano + dt / MANO);
@@ -42,8 +47,8 @@ export function crearLuz(primera: Paleta) {
       const a = 1 - Math.exp(-4.5 * dt);
       for (const k of TINTES) ahora[k].lerp(meta[k], a);
       ahora.ritmo += (meta.ritmo - ahora.ritmo) * a;
-      const nube = 1 + 0.035 * Math.sin(t * 0.37) + 0.02 * Math.sin(t * 0.83 + 1); // la vida, en la luz
-      U.uSol.value.forEach((v, i) => v.copy(ahora.sol).multiplyScalar(SOLES[i]! * nube));
+      const vida = 1 + 0.035 * Math.sin(t * 0.37) + 0.02 * Math.sin(t * 0.83 + 1); // la vida, en la luz
+      U.uSol.value.forEach((v, i) => v.copy(ahora.sol).multiplyScalar(SOLES[i]! * vida * (1 - 0.7 * nublado)));
       U.uCielo.value.copy(ahora.cielo);
       U.uCenit.value.copy(ahora.cenit);
       return mano < 1;

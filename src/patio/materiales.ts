@@ -6,7 +6,7 @@ import {
 
 /** Un contorno sobre un plano, en metros. */
 export type Poligono = [number, number][];
-type Defines = Record<string, string | number>;
+export type Defines = Record<string, string | number>;
 
 const v3 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const textura = (): IUniform<Texture | null> => ({ value: null });
@@ -19,7 +19,7 @@ export const U = {
   uCielo: { value: v3() }, uCenit: { value: v3() },
   uMasA: textura(), uMasB: textura(), uReposo: { value: 1 },
   uCalA: textura(), uCalB: textura(), uCalK: { value: 1 }, uToldo: { value: new Vector4(4, 3, 3, 1.5) }, // toldo calado: centro (x,z) y tamaño
-  uBisel: { value: new Vector2(0.007, 0) },
+  uBisel: { value: 0.011 },                         // ancho del chaflán de las letras (m)
   uProA: textura(), uProB: textura(), uProC: textura(),
   uCentro: { value: v3() },                         // centro de la pieza
   uR: { value: 2 },                                 // medio lado de los mapas de sombra (m)
@@ -31,16 +31,19 @@ export const U = {
   uT: { value: 0 }, uViento: { value: 1 },
   uNivel: { value: 0.04 }, uOnda: textura(), uLado: { value: 9 }, uEspejo: textura(), uPantalla: { value: new Vector2(1, 1) }, // la piscina de pintura
   uDestello: { value: 1 },
+  uSilueta: textura(), uMuneco: { value: new Vector4(0, 0, 1, 0) }, uMuneco2: { value: v3() }, // sombra del peluche: centro en el muro derecho, medio lado y fuerza · y en la pintura, centro y radio
   uVano: { value: 6.95 },
 };
 
-const COMUN = /* glsl */`
+/** Los soles, las sombras, la pintura y lo que se refleja: igual para todo lo que hay en el patio. */
+export const COMUN = /* glsl */`
 precision highp float;
 uniform vec3 uSol[3]; uniform vec3 uPalA[4]; uniform vec3 uPalB[4]; uniform float uFrente; uniform vec3 uOrigen;
 uniform vec3 uCielo; uniform vec3 uCenit; uniform float uT; uniform float uViento;
 uniform sampler2D uMasA, uMasB, uCalA, uCalB, uObra, uPalma; uniform float uReposo, uCalK; uniform vec4 uToldo;
 uniform vec3 uCentro, uCenA, uCenB, uCenC; uniform float uR, uBlando, uLod, uEstira;
 uniform sampler2D uOnda; uniform float uNivel, uLado, uDestello, uVano;
+uniform sampler2D uSilueta; uniform vec4 uMuneco; uniform vec3 uMuneco2;
 const int TAPS = NTAPS;
 vec2 vogel(int i){ float r = sqrt((float(i)+.5)/float(TAPS)), a = float(i)*2.39996323; return r*vec2(cos(a), sin(a)); }
 float tinta(vec4 q){ return mix(q.r, q.b, uReposo); } // en movimiento, la pieza; en reposo, el contorno exacto de la letra
@@ -66,9 +69,15 @@ float hoja(vec2 p, vec2 pie, float ang, float tam, float fase){
   if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) return 1.;
   return 1. - texture(uPalma, uv).r*.93;
 }
+float muneco(vec2 p){ // la sombra del peluche en el muro derecho, mientras está
+  if (uMuneco.w <= 0.) return 1.;
+  vec2 uv = (p - uMuneco.xy)/(2.*uMuneco.z) + .5;
+  if (any(lessThan(uv, vec2(.01))) || any(greaterThan(uv, vec2(.99)))) return 1.;
+  return 1. - uMuneco.w*smoothstep(.3, .7, textureLod(uSilueta, uv, 1.2).r);
+}
 // visibilidad de cada sol en un punto
 float solA(vec3 p, float lod){ return mascara(uMasA, vec2(p.z, p.y), uCenA, lod) * PALMAS_A * (1. - texture(uObra, vec2(p.z, p.y)/12.).r); }
-float solB(vec3 p, float lod){ return mascara(uMasB, vec2(p.x, p.y), uCenB, lod) * PALMAS_B * (1. - texture(uObra, vec2(p.x, p.y)/12.).g); }
+float solB(vec3 p, float lod){ return mascara(uMasB, vec2(p.x, p.y), uCenB, lod) * muneco(p.xy) * PALMAS_B * (1. - texture(uObra, vec2(p.x, p.y)/12.).g); }
 float toldo(vec2 p){
   vec2 q = (p - uToldo.xy)/uToldo.zw, d = (.5 - abs(q))*uToldo.zw;
   float dentro = smoothstep(-.012, .012, min(d.x, d.y));
@@ -161,6 +170,9 @@ export function materialPatio(def: Defines) {
 
 type Trio = [number, number, number];
 
+/** Lo que cambia de una caja a otra, en el orden en que lo rellena la escultura. */
+export const ATRIBUTOS = ['aX', 'aZ', 'aY', 'aC', 'aPx', 'aPz'] as const;
+
 /* Caja con chaflán: 24 vértices (esquina × cara), el bisel mide lo mismo sea cual sea el tamaño de la caja. */
 export function geometriaCapa(max: number) {
   const g = new InstancedBufferGeometry(), pos: number[] = [], nor: number[] = [], ind: number[] = [];
@@ -190,25 +202,26 @@ export function geometriaCapa(max: number) {
   g.setIndex(ind);
   g.setAttribute('position', new Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new Float32BufferAttribute(nor, 3));
-  for (const n of ['aX', 'aZ', 'aY', 'aC']) g.setAttribute(n, new InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(DynamicDrawUsage));
+  for (const n of ATRIBUTOS) g.setAttribute(n, new InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(DynamicDrawUsage));
   g.instanceCount = max;
   return g;
 }
 
 const VERTICE = /* glsl */`
+  attribute vec4 aPx, aPz;       // inclinación de los bordes de cada tramo, abajo y arriba
   attribute vec4 aX, aZ, aY, aC; // tramo en x y en z (abajo y arriba) · y0, y1, giro, 1 si es cable · centro x, centro z, tono, pintura
-  uniform mat3 uGiro; uniform vec2 uBisel;
+  uniform mat3 uGiro; uniform float uBisel;
   vec3 giraY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, c*p.z - s*p.x); }
   vec3 local(){
-    float h = (aY.y - aY.x)*.5, bv = min(uBisel.y, .42*h), y = position.y*(h - bv*(1. - abs(normal.y))), t = clamp(y/(2.*h) + .5, 0., 1.);
-    vec2 x = mix(aX.xy, aX.zw, t), z = mix(aZ.xy, aZ.zw, t); float bh = min(uBisel.x, .4*max(0., min(x.y - x.x, z.y - z.x)));
-    vec3 p = vec3((x.x + x.y)*.5 + position.x*((x.y - x.x)*.5 - bh*(1. - abs(normal.x))), y + (aY.x + aY.y)*.5, (z.x + z.y)*.5 + position.z*((z.y - z.x)*.5 - bh*(1. - abs(normal.z))));
+    bool alto = position.y > 0.; // sin mezclar: dos capas vecinas tienen que dar el mismo punto, hasta el último bit
+    vec2 x = alto ? aX.zw : aX.xy, z = alto ? aZ.zw : aZ.xy; float bh = min(uBisel, .4*max(0., min(x.y - x.x, z.y - z.x)));
+    vec3 p = vec3((x.x + x.y)*.5 + position.x*((x.y - x.x)*.5 - bh*(1. - abs(normal.x))), alto ? aY.y : aY.x, (z.x + z.y)*.5 + position.z*((z.y - z.x)*.5 - bh*(1. - abs(normal.z))));
     return uGiro*(giraY(p, aY.z) + vec3(aC.x, 0., aC.y));
   }
-  vec3 cara(){ // la inclinación de cada capa sale de sus dos cantos: la curva se sombrea lisa
-    float dy = max(aY.y - aY.x, 1e-4);
-    if (abs(normal.x) > .5) return normalize(vec3(normal.x, -normal.x*(position.x > 0. ? aX.w - aX.y : aX.z - aX.x)/dy, 0.));
-    if (abs(normal.z) > .5) return normalize(vec3(0., -normal.z*(position.z > 0. ? aZ.w - aZ.y : aZ.z - aZ.x)/dy, normal.z));
+  vec3 cara(){ // hacia dónde mira cada canto: la curva se sombrea lisa
+    vec2 i = position.y > 0. ? vec2(position.x > 0. ? aPx.w : aPx.z, position.z > 0. ? aPz.w : aPz.z) : vec2(position.x > 0. ? aPx.y : aPx.x, position.z > 0. ? aPz.y : aPz.x);
+    if (abs(normal.x) > .5) return normalize(vec3(normal.x, -normal.x*i.x, 0.));
+    if (abs(normal.z) > .5) return normalize(vec3(0., -normal.z*i.y, normal.z));
     return normal;
   }`;
 
@@ -225,7 +238,7 @@ export function materialPieza(def: Defines, uGiro: IUniform<Matrix3>, colores: R
         gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); if (aY.y <= aY.x) gl_Position = vec4(2., 2., 2., 1.); }`,
     fragmentShader: COMUN + /* glsl */`
       varying vec3 vP, vQ, vN, vL; varying vec2 vE; varying float vCable, vCapa, vH;
-      uniform sampler2D uProA, uProB, uProC; uniform vec3 uLaca[4];
+      uniform sampler2D uProA, uProB, uProC; uniform vec3 uLaca[4]; mat2 giro;
       float libre(sampler2D t, vec2 p, float d, float sesgo){
         vec2 uv = p/(2.*uR) + .5; float z = d/(2.*uR) + .5 - sesgo, s = 0.;
         for (int i = 0; i < 5; i++) s += step(z, texture(t, uv + vogel(i)*.0016).r);
@@ -233,8 +246,8 @@ export function materialPieza(def: Defines, uGiro: IUniform<Matrix3>, colores: R
       }
       float abierto(sampler2D t, vec2 p, float d){ // oclusión ancha: cuánto cielo ve en ese eje
         vec2 uv = p/(2.*uR) + .5; float z = d/(2.*uR) + .5 - .012, s = 0.;
-        for (int i = 0; i < 6; i++) s += step(z, texture(t, uv + vogel(i)*.05).r);
-        return s/6.;
+        for (int i = 0; i < 8; i++) s += step(z, texture(t, uv + giro*(vogel(i)*.05)).r);
+        return s/8.;
       }
       void main(){
         float alfa = 1.; vec3 ojo = cameraPosition;
@@ -243,11 +256,12 @@ export function materialPieza(def: Defines, uGiro: IUniform<Matrix3>, colores: R
           ojo.y = 2.*uNivel - ojo.y; if (vP.y < uNivel) discard;
         #endif
         vec3 N = normalize(vN), V = normalize(ojo - vP);
+        float ang = 6.2831853*grano(gl_FragCoord.xy); giro = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)); // cada píxel gira sus muestras: grano finísimo en vez de bandas
         float la = N.x > .01 ? N.x*libre(uProA, vQ.zy, -vQ.x, .004) : 0.;
         float lb = N.z > .01 ? N.z*libre(uProB, vQ.xy, -vQ.z, .004) : 0.;
         float lc = N.y > .01 ? N.y*libre(uProC, vQ.xz, -vQ.y, .004) : 0.;
         float oa = abierto(uProA, vQ.zy, -vQ.x), ob = abierto(uProB, vQ.xy, -vQ.z), oc = abierto(uProC, vQ.xz, -vQ.y);
-        vec3 l2 = normalize(vL); l2 *= l2; float lado = smoothstep(.35, .65, l2.x/(l2.x + l2.z + .0001)); // las dos lecturas, cada una con su pintura
+        vec3 l2 = normalize(vL); l2 *= l2; float cual = l2.x/(l2.x + l2.z + .0001), wc = max(.15, .8*fwidth(cual)), lado = smoothstep(.5 - wc, .5 + wc, cual); // las dos lecturas, cada una con su pintura; en el chaflán se funden
         vec3 alb = mix(uLaca[2], uLaca[3], lado)*vE.x;
         float fw = fwidth(vCapa), junta = (1. - smoothstep(.05, .05 + max(fw, .06), min(vCapa, 1. - vCapa)))*min(1., .16/max(fw, .001))*step(l2.y, .5); alb *= 1. - (.3 - .26*uReposo)*junta; // girando se ven las planchas; quieta, casi una pieza
         // baño: la pintura de la piscina escurre de arriba abajo, en regueros
@@ -311,6 +325,7 @@ export function materialPiscina(def: Defines) {
         vec2 up = (vP.xz - uCentro.xz)/(2.*uR) + .5; float s = 0.;
         if (uReposo < .995 && max(abs(up.x - .5), abs(up.y - .5)) < .5) for (int i = 0; i < 6; i++) { float z = texture(uProC, up + vogel(i)*.012).r; float alto = uCentro.y - (z*2. - 1.)*uR - uNivel; s += z < .999 ? smoothstep(.85, .1, alto) : 0.; }
         sc *= 1. - .85*s/6.;
+        if (uMuneco.w > 0.) sc *= 1. - .8*uMuneco.w*smoothstep(1.15, .7, distance(vP.xz, uMuneco2.xy)/max(uMuneco2.z, .001));
         vec3 L = normalize(vec3(.42, .86, .3));
         float lam = clamp(1. + (dot(N, L) - L.y)*2.6, .25, 1.8);
         vec3 reb = (pinta(0, k)*uSol[0]*exp(-vP.x*.55) + pinta(1, k)*uSol[1]*exp(-vP.z*.55)*step(vP.x, uVano + .5))*.3;
@@ -320,7 +335,8 @@ export function materialPiscina(def: Defines) {
         vec3 r = reflect(-V, N); r.y = abs(r.y);
         vec3 env = entorno(vP, r, clamp(1. + lejos*.16, 1., 3.5));
         vec2 uv = gl_FragCoord.xy/uPantalla, d = vec2(dot(g, vec2(-.72, .69)), dot(g, vec2(.69, .72)))*vec2(.12, .2)*min(1., 6./lejos);
-        vec4 pz = texture(uEspejo, uv + d); env = mix(env, pz.rgb/max(pz.a, .001), clamp(pz.a, 0., 1.));
+        vec2 e = .75/vec2(textureSize(uEspejo, 0)); // cuatro lecturas: funden los escalones del reflejo, que va a media resolución
+        vec4 pz = (texture(uEspejo, uv + d + e) + texture(uEspejo, uv + d - e) + texture(uEspejo, uv + d + vec2(e.x, -e.y)) + texture(uEspejo, uv + d + vec2(-e.x, e.y)))*.25; env = mix(env, pz.rgb/max(pz.a, .001), clamp(pz.a, 0., 1.));
         float F = .04 + .96*pow(1. - max(dot(N, V), .16), 5.);
         col = col*(1. - F) + env*min(1., F*1.55);
         // el sol en las crestas
@@ -351,12 +367,12 @@ export function materialGota(def: Defines) {
 /** Pasada de sombra: la misma geometría vista a lo largo de cada eje. r = la pieza, g = los cables, b = la letra exacta. */
 export function materialSombra(uGiro: IUniform<Matrix3>, uEje: IUniform<number>) {
   return new ShaderMaterial({
-    side: DoubleSide, uniforms: { uGiro, uEje, uR: U.uR, uNivel: U.uNivel, uCentro: U.uCentro, uBisel: { value: new Vector2(0, 0) } },
+    side: DoubleSide, uniforms: { uGiro, uEje, uR: U.uR, uNivel: U.uNivel, uCentro: U.uCentro, uBisel: { value: 0 } },
     vertexShader: VERTICE + /* glsl */`
       uniform int uEje; uniform float uR; uniform vec3 uCentro; varying float vCable, vAlto;
       void main(){ vCable = aY.w;
         vec3 q = local(); vAlto = q.y + uCentro.y; q /= uR; vec3 c = uEje == 0 ? vec3(q.z, q.y, -q.x) : uEje == 1 ? vec3(q.x, q.y, -q.z) : vec3(q.x, q.z, -q.y);
-        c.z = clamp(c.z, -.999, .999); gl_Position = aY.y <= aY.x ? vec4(2., 2., 2., 1.) : vec4(c, 1.); }`,
+        c.z = clamp(c.z, -.999, .999); gl_Position = aY.y <= aY.x || (uEje == 2 && vCable > .5) ? vec4(2., 2., 2., 1.) : vec4(c, 1.); }`,
     fragmentShader: 'uniform float uNivel; varying float vCable, vAlto; void main(){ if (vAlto < uNivel) discard; gl_FragColor = vec4(1. - vCable, vCable, 0., 1.); }',
   });
 }

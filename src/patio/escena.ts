@@ -16,6 +16,7 @@ import { leerMalla } from './malla';
 import { U, materialCielo, materialGota, materialHoja, materialPatio, materialPiscina, texturaObra, texturaPalma } from './materiales';
 import { crearOndas } from './ondas';
 import { PALETAS } from './paletas';
+import type { Peluche } from './peluche';
 import { SinFuerza, type Recursos } from './recursos';
 import { lineas } from './suelo';
 import { VISTAS } from './vistas';
@@ -29,16 +30,22 @@ export interface Pagina extends Mandos {
   hueco(): Hueco;
   /** Punto del recorte de la imagen fija (object-position), de 0 a 1. */
   recorte(): [number, number];
+  /** Dónde poner la etiqueta que enseña el gesto (px, bajo las letras), o null para quitarla. */
+  pista(sitio: { x: number; y: number } | null): void;
   /** La gráfica ha fallado: hay que volver a la imagen fija. */
   caer(): void;
 }
 export interface Patio {
   /** La frase ha cambiado. */
   cambiar(cambio: 'quien' | 'que' | 'detalle'): void;
-  /** Las letras asienten: el mensaje sale. */
+  /** El mensaje sale: las letras asienten y, la primera vez, el peluche de Pol sale de la pintura a saludar. */
   asentir(): void;
-  /** Un baño de llegada, para enseñar de qué va esto. */
+  /** La llegada: pasa una nube, las letras se bañan con la cámara a ras de pintura y, al volver el sol, se lee la frase. */
   saludar(): void;
+  /** Las letras enseñan el gesto, si nadie las ha tocado todavía. */
+  sugerir(): void;
+  /** Inclinar el móvil mueve la cámara. */
+  inclinar(): void;
   /** El sitio libre ha cambiado. */
   encuadrar(ya?: boolean): void;
   pausar(si: boolean): void;
@@ -48,16 +55,25 @@ export interface Patio {
 /** Segundo en el que está hecha la imagen fija: el patio arranca justo ahí. */
 export const ARRANQUE = 0.4;
 const RELEVO = 0.7; // segundos que la cámara espera a que se funda la imagen fija
+const LLEGADA = 4.2; // segundos que dura el saludo
+const PISTA = 6.4; // segundos que se ve la etiqueta
+const AVISO = 80; // px que ocupa el aviso encima de la frase, en el móvil
 const ESTELA = 1.5; // segundos a 60 fps después de que todo se pare
 const GRADO = Math.PI / 180;
 
 const suave = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+/** Sube de 0 a 1 entre a y b, sin tirones. */
+const rampa = (x: number, a: number, b: number) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * k * (k * (k * 6 - 15) + 10);
+};
 /** Casi siempre quieto; de vez en cuando, un soplo. */
 const soplo = (a: number) => {
   const s = Math.sin(a);
   const k = Math.min(1, Math.max(0, (Math.abs(s) - 0.78) / 0.22));
   return Math.sign(s) * k * k * (3 - 2 * k);
 };
+let premiado = false; // el peluche sale una sola vez, aunque el patio se vuelva a montar
 /** Deja respirar al hilo principal entre dos trabajos pesados. */
 const respiro = () => new Promise((r) => setTimeout(r));
 
@@ -96,6 +112,7 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
 
   const defines = { NTAPS: V.taps, ...V.palmas };
   const nivel = U.uNivel.value;
+  U.uBisel.value = V.bisel;
   U.uLado.value = V.lado;
   U.uVano.value = V.vano;
   U.uEstira.value = V.estira;
@@ -130,7 +147,7 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
   }
   escena.traverse((o) => (o.frustumCulled = false));
 
-  const espejo = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 2 });
+  const espejo = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
   const escEspejo = new Scene().add(escultura.reflejo);
   U.uEspejo.value = espejo.texture;
 
@@ -191,6 +208,81 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
     },
   });
   const brisa = new Matrix4();
+  let llegada = 1; // 0-1
+  let pista = -1; // segundos desde que las letras enseñan el gesto; -1, nada
+  function callar() {
+    if (pista < 0) return;
+    pista = -1;
+    pagina.pista(null);
+  }
+  /** Dos tirones de prueba: las letras mojan la punta y se sueltan. */
+  function ensayar(dt: number) {
+    if (pista < 0) return 0;
+    pista += dt;
+    if (pista > PISTA || gesto.tocado) {
+      callar();
+      return 0;
+    }
+    const pie = V.centro[1] - escultura.alto / 2;
+    pagina.pista(encuadre.enPantalla(V.centro[0], pie + escultura.bajada, V.centro[2]));
+    const s = pista % 3;
+    return s > 0.5 && s < 1.5 ? -(pie - nivel + 0.07) * rampa(s, 0.5, 1.4) : 0;
+  }
+  // --- El premio por escribir
+  let peluche: Peluche | null = null;
+  let hierve: { x: number; z: number } | null = null; // la pintura burbujea mientras llega
+  /** El sitio del peluche: donde pide el formato o, si ahí ya es muro, lo más cerca posible dentro de la piscina. */
+  function sitioLibre() {
+    encuadre.paso(0, 0, 0); // desde donde se va a ver, aunque la cámara aún esté llegando
+    const ojo = encuadre.camara.position;
+    const { techo, suelo } = pagina.hueco();
+    const [fx, fy, parte] = V.peluche;
+    const libre = suelo - techo;
+    const alto = Math.max(parte * libre, (modo === 'm' ? 0.17 : 0.3) * h) / 0.8;
+    const y = techo + fy * libre;
+    const base = modo === 'm' ? Math.min(y, suelo - AVISO) : y; // en vertical, por encima del aviso de «copiado»
+    for (let j = 0; j < 8; j++) {
+      for (let i = 0; i <= 40; i++) {
+        // Primero hacia abajo, que la derecha está libre; si no llega, hacia el centro
+        const { x, z, metro } = encuadre.enPlano((fx - j * 0.04) * w, Math.min(h - 40, base + i * 0.01 * h), nivel);
+        if (Math.min(x, z) > 0.5 + (0.42 * alto) / metro) return { x, z, alto: alto / metro, giro: Math.atan2(ojo.x - x, ojo.z - z) };
+      }
+    }
+    return null;
+  }
+  async function premiar() {
+    const sitio = premiado ? null : sitioLibre();
+    if (!sitio) return;
+    premiado = true;
+    hierve = sitio;
+    try {
+      const { crearPeluche } = await import('./peluche');
+      const nuevo = await crearPeluche({ renderer, defines, ondas, gotas, camara: encuadre.camara, espejo }, sitio);
+      if (signal.aborted) {
+        premiado = false; // se ha girado el móvil mientras llegaba
+        return nuevo.destruir();
+      }
+      peluche = nuevo;
+      escena.add(nuevo.cuerpo);
+      escEspejo.add(nuevo.reflejo);
+      despertar();
+    } catch (e) {
+      premiado = false; // sin red, por ejemplo: la próxima vez será
+      console.info('Sin peluche:', e instanceof Error ? e.message : e);
+    }
+    hierve = null;
+  }
+  function actuar(dt: number) {
+    if (hierve && Math.random() < dt * 14) {
+      const [x, z] = [hierve.x + azar(-0.22, 0.22), hierve.z + azar(-0.22, 0.22)];
+      ondas.golpe(x, z, azar(0.1, 0.2), azar(0.008, 0.02));
+      gotas.lanzar(x, nivel + 0.01, z, azar(-0.2, 0.2), azar(0.5, 1.1), azar(-0.2, 0.2), azar(0.006, 0.013));
+    }
+    if (peluche && !peluche.paso(dt)) {
+      peluche.destruir();
+      peluche = null;
+    }
+  }
   function paso(dt: number, t: number): boolean {
     ultimo = t;
     const mano = gesto.paso(dt);
@@ -201,16 +293,21 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
     }
     const viento = soplo(t * 0.55 * luz.ritmo);
     escultura.uGiro.value.setFromMatrix4(brisa.makeRotationAxis(encuadre.der, viento * 0.12 * GRADO));
-    const letrasVivas = escultura.paso(dt, gesto.tiron, viento !== 0);
+    const letrasVivas = escultura.paso(dt, gesto.tiron || ensayar(dt), viento !== 0);
     calado = Math.min(1, calado + dt / 0.6);
     U.uCalK.value = suave(calado);
+    actuar(dt);
     ondas.paso(dt, t);
     gotas.paso(dt);
+    llegada = Math.min(1, llegada + dt / LLEGADA);
+    const viaje = rampa(llegada, 0, 0.3) * (1 - rampa(llegada, 0.36, 1));
+    luz.nube = rampa(llegada, 0, 0.16) * (1 - rampa(llegada, 0.4, 0.72));
     const pintando = luz.paso(dt, t);
     U.uT.value = t;
     const lado = gesto.raton.sx * V.paralaje + Math.sin(t * 0.21) * V.deriva;
     const alto = gesto.raton.sy * V.paralaje * 0.48 + Math.sin(t * 0.17 + 2) * V.deriva * 0.5;
-    const encuadrando = encuadre.paso(t > ARRANQUE + RELEVO ? dt : 0, lado, alto);
+    const [vl, va, vd] = V.llegada;
+    const encuadrando = encuadre.paso(t > ARRANQUE + RELEVO ? dt : 0, lado + vl * viaje, alto + va * viaje, vd * viaje);
 
     escultura.sombrear(encuadre.camara);
     renderer.setClearColor(0, 0);
@@ -219,12 +316,13 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
     renderer.render(escEspejo, encuadre.camara);
     renderer.setRenderTarget(null);
     renderer.render(escena, encuadre.camara);
-    if (mano || letrasVivas || pintando || encuadrando || calado < 1 || !gotas.quietas) despertar();
+    if (mano || letrasVivas || pintando || encuadrando || calado < 1 || llegada < 1 || pista >= 0 || hierve || peluche || !gotas.quietas) despertar();
     return t < hasta;
   }
 
   function soltarTodo() {
     control.abort();
+    peluche?.destruir();
     ondas.destruir();
     escultura.destruir();
     espejo.dispose();
@@ -277,6 +375,7 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
   const patioVivo: Patio = {
     cambiar(cambio) {
       const ya = bucle!.pausado;
+      callar();
       despertar();
       patioVivo.encuadrar(); // la frase puede ocupar una línea más
       clearTimeout(espera);
@@ -295,20 +394,35 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
       bucle!.pedir();
     },
     asentir() {
-      if (!bucle!.pausado) escultura.giro.vel += 5;
+      if (bucle!.pausado) return;
+      callar();
+      escultura.giro.vel += 5;
       despertar();
+      premiar();
     },
     saludar() {
-      if (!bucle!.pausado) escultura.cambiar(false);
+      if (bucle!.pausado) return;
+      escultura.cambiar(false);
+      llegada = 0;
       despertar();
     },
+    sugerir() {
+      if (bucle!.pausado || gesto.tocado) return;
+      pista = 0;
+      despertar();
+    },
+    inclinar: gesto.inclinar,
     encuadrar(ya = bucle!.pausado) {
       encuadre.ajustar(w, h, pagina.hueco(), ya);
       despertar();
     },
-    pausar: bucle.pausar,
+    pausar(si) {
+      callar();
+      bucle!.pausar(si);
+    },
     destruir() {
       clearTimeout(espera);
+      callar();
       observador.disconnect();
       bucle!.destruir();
       soltarTodo();

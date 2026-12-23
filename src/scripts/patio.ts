@@ -1,15 +1,16 @@
 // El fondo de la portada: una imagen fija por elección y, encima, el patio vivo cuando el dispositivo puede con él.
 // La frase no espera a nada de esto: si el 3D no llega o falla, se queda la imagen.
-import type { Que } from '../content/frase';
+import type { Frase, Que } from '../content/frase';
 import type { Patio } from '../patio/escena';
 import { SinFuerza, modoDe, pedirRecursos, type Modo } from '../patio/recursos';
 import { frase } from './frase';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const { patio: imagenes, t } = JSON.parse($('frase-datos').textContent!) as { patio: Record<Que, [string, string]>; t: { pausar: string; reanudar: string } };
+const { patio: imagenes, t } = JSON.parse($('frase-datos').textContent!) as { patio: Record<Que, [string, string]>; t: Frase };
 const html = document.documentElement;
 const marco = $('patio');
 const boton = $<HTMLButtonElement>('pausa');
+const etiqueta = $('pista');
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 
 // --- La imagen fija: la nueva entra encima cuando ya está descargada, y solo si sigue siendo la elegida.
@@ -71,6 +72,14 @@ async function encender() {
       alternar: frase.alternar,
       siguiente: frase.siguiente,
       escribir: frase.escribir,
+      pista(sitio) {
+        etiqueta.classList.toggle('visible', !!sitio);
+        if (!sitio) return;
+        const { offsetWidth: w, offsetHeight: h } = etiqueta;
+        const x = Math.max(12, Math.min(sitio.x - w / 2, marco.clientWidth - w - 12));
+        const y = Math.min(sitio.y + 26, pie.offsetTop - h - 8); // cuelga de las letras, sin llegar a tapar la frase
+        etiqueta.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      },
       caer() {
         caidas++;
         apagar();
@@ -93,7 +102,8 @@ async function encender() {
     }
     nuevo.pausar(parado);
     html.dataset.patio = 'vivo';
-    if (!saludado) setTimeout(() => !cambios && vivo === nuevo && nuevo.saludar(), 1200);
+    nuevo.inclinar();
+    if (!saludado) recibir(nuevo);
     saludado = true;
   } catch (e) {
     console.info('Patio sin 3D:', e instanceof Error ? e.message : e);
@@ -105,10 +115,20 @@ async function encender() {
     setTimeout(encender, 2000 * caidas);
   }
 }
+/** Al llegar: el saludo y, si nadie ha tocado nada todavía, la pista. */
+function recibir(nuevo: Patio) {
+  const sigue = () => !cambios && vivo === nuevo;
+  setTimeout(() => {
+    if (!sigue()) return;
+    nuevo.saludar();
+    setTimeout(() => sigue() && !frase.eligiendo && document.activeElement?.id !== 'detalle' && nuevo.sugerir(), 6000);
+  }, 1200);
+}
 function apagar() {
   vivo?.destruir();
   vivo = null;
   delete html.dataset.patio;
+  etiqueta.classList.remove('visible');
   marco.querySelector('canvas')?.remove();
   ponerImagen();
 }
@@ -127,6 +147,25 @@ boton.addEventListener('click', () => {
   boton.setAttribute('aria-label', boton.title);
   boton.classList.toggle('parado', parado);
   vivo?.pausar(parado);
+});
+
+// Inclinar el móvil mueve la vista. En Android va solo; en iPhone hace falta permiso, así que lo pide un botón y nunca la página por su cuenta.
+const mover = $<HTMLButtonElement>('mover');
+async function permiso() {
+  const evento = window.DeviceOrientationEvent as unknown as { requestPermission?(): Promise<string> } | undefined;
+  const r = await evento?.requestPermission?.().catch(() => 'falta');
+  if (r === 'granted') vivo?.inclinar(); // en iPhone solo cuentan los oyentes puestos después del permiso
+  return r;
+}
+let inclinado = false;
+addEventListener('deviceorientation', (e) => (inclinado ||= e.beta != null));
+if (isSecureContext && matchMedia('(pointer: coarse)').matches) {
+  // Si al segundo no ha llegado nada, falta el permiso. Preguntarlo sin que nadie toque no abre ningún aviso: solo dice si ya se dio.
+  setTimeout(async () => (mover.hidden = inclinado || (await permiso()) !== 'falta'), 1000);
+}
+mover.addEventListener('click', async () => {
+  await permiso();
+  mover.hidden = true;
 });
 
 // Si se pide menos movimiento, o se gira el móvil y toca el otro formato, se vuelve a la imagen fija (y de ahí, al patio que toque).

@@ -5,8 +5,8 @@ import {
 } from 'three';
 import { Muelle } from './bucle';
 import { azar, type Gotas } from './gotas';
-import type { Caja, Pieza, crearLetras } from './letras';
-import { U, geometriaCapa, materialLetra, materialPieza, materialSombra } from './materiales';
+import { corte, type Caja, type Pieza, type crearLetras } from './letras';
+import { ATRIBUTOS, U, geometriaCapa, materialLetra, materialPieza, materialSombra } from './materiales';
 import type { Ondas } from './ondas';
 import type { Vista } from './vistas';
 
@@ -40,8 +40,7 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
 
   // --- Geometría: una caja por capa y tramo, todas en una sola llamada
   const geo = geometriaCapa(MAX_CAJAS);
-  const ATRIBUTOS = ['aX', 'aZ', 'aY', 'aC'] as const;
-  const [gX, gZ, gY, gC] = ATRIBUTOS.map((n) => geo.attributes[n]!.array as Float32Array) as [Float32Array, Float32Array, Float32Array, Float32Array];
+  const listas = ATRIBUTOS.map((n) => geo.attributes[n]!.array as Float32Array);
   const uGiro: IUniform<Matrix3> = { value: new Matrix3() };
   const uLaca = { value: Array.from({ length: 4 }, () => new Vector3()) }; // frente y lado, en las dos últimas
   const malla = new Mesh(geo, materialPieza(defines, uGiro, { uLaca }));
@@ -103,7 +102,7 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
       alto: h,
       sitio,
       laca,
-      piezas: letras.piezas(B, A).map((q) => ({ x: q.x * h, z: q.z * h, capas: q.capas.map((l) => l.map((c) => c.map((v) => v * h) as Caja)) })),
+      piezas: letras.piezas(B, A).map((q) => ({ x: q.x * h, z: q.z * h, capas: q.capas.map((l) => l.map((c) => ({ ...c, x: c.x.map((v) => v * h), z: c.z.map((v) => v * h) }) as Caja)) })),
       rotulos: [A, B].map(({ img, w }) => ({ img, w: (w * h) / 2 })),
     };
   }
@@ -192,7 +191,10 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
       const cima = cy + alto / 2 - nivel;
       const x = V.centro[0] + pieza.x;
       const z = V.centro[2] + pieza.z;
-      if (pie < 0) a.bano = Math.min(a.bano, 0); // lo que toca la pintura se cubre
+      if (pie < 0) {
+        if (a.bano >= 2) a.moja = -9; // ya estaba limpia: se moja solo hasta donde entre esta vez
+        a.bano = Math.min(a.bano, 0);
+      }
       if (cima <= 0) a.moja = alto;
       else if (pie < 0) {
         ondas.golpe(x + azar(-0.05, 0.05), z + azar(-0.05, 0.05), 0.3, a.vel * 0.0034);
@@ -206,7 +208,7 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
       if (pie > 0 && a.bano < 2) {
         // escurre y gotea
         a.bano += dt * (0.34 + a.bano * 0.9);
-        if (Math.random() < dt * 9 * Math.exp(-a.bano * 2.4)) gotas.soltar({ x: x + azar(-0.17, 0.17), y: cy - alto / 2 - 0.01, z: z + azar(-0.17, 0.17), vx: 0, vy: a.vel * 0.4, vz: 0, rad: azar(0.007, 0.016) });
+        if (Math.random() < dt * 11 * Math.exp(-a.bano * 2)) gotas.escurrir(a, x + azar(-0.17, 0.17), V.centro[1] - alto / 2, z + azar(-0.17, 0.17), azar(0.009, 0.02));
         mueve = true;
       }
       if (a.v !== antes) mueve = true;
@@ -233,25 +235,24 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
     const giros = new Map<number, number>();
     const cimas = new Map<number, [number, number, number, number, number, number][]>();
     let n = 0;
-    const poner = (x: number[], z: number[], y: number[], c: number[]) => {
+    const poner = (...datos: number[][]) => {
       if (n >= MAX_CAJAS) return;
-      gX.set(x, n * 4);
-      gZ.set(z, n * 4);
-      gY.set(y, n * 4);
-      gC.set(c, n * 4);
+      datos.forEach((d, i) => listas[i]!.set(d, n * 4));
       n++;
     };
+    const RECTA = [0, 0, 0, 0];
     for (const { b, k, c, x, z } of cajas) {
       const A = alturas[b]!;
       const clave = b * 100 + k;
       let a = giros.get(clave);
       if (a === undefined) giros.set(clave, (a = giroHace(0.05 * b + 0.24 * (1 - k / (capas - 1)))));
-      const y = (k / capas - 0.5) * alto + A.v;
+      const y = (corte(k, capas) - 0.5) * alto + A.v;
+      const y1 = (corte(k + 1, capas) - 0.5) * alto + A.v; // la misma cuenta que hará la capa de encima
       const pintura = A.bano < 2 ? A.v + Math.min(alto / 2, A.moja) + 0.24 - A.bano * (alto + 0.62) : -99;
-      poner([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]], [y, y + alto / capas, a, 0], [x, z, 0.94 + 0.12 * ((b * 0.618) % 1), pintura]);
+      poner(c.x, c.z, [y, y1, a, 0], [x, z, 0.94 + 0.12 * ((b * 0.618) % 1), pintura], c.px, c.pz);
       if (k === capas - 1) {
         if (!cimas.has(b)) cimas.set(b, []);
-        cimas.get(b)!.push([(c[0] + c[1] + c[2] + c[3]) / 4, (c[4] + c[5] + c[6] + c[7]) / 4, x, z, a, y + alto / capas]);
+        cimas.get(b)!.push([c.x.reduce((s, v) => s + v) / 4, c.z.reduce((s, v) => s + v) / 4, x, z, a, y1]);
       }
     }
     // La eslinga: dos cables que se juntan sobre el eje, y uno hasta arriba
@@ -259,8 +260,8 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
     const nudo = 0.2;
     for (const q of cimas.values()) {
       const [, , x, z, a, y] = q[0]!;
-      for (const [tx, tz] of q.length > 1 ? [q[0]!, q.at(-1)!] : [q[0]!]) poner([tx - g, tx + g, -g, g], [tz - g, tz + g, -g, g], [y - 0.003, y + nudo, a, 1], [x, z, 1, -99]);
-      poner([-g, g, -g, g], [-g, g, -g, g], [y + nudo, y + 8, 0, 1], [x, z, 1, -99]);
+      for (const [tx, tz] of q.length > 1 ? [q[0]!, q.at(-1)!] : [q[0]!]) poner([tx - g, tx + g, -g, g], [tz - g, tz + g, -g, g], [y - 0.003, y + nudo, a, 1], [x, z, 1, -99], RECTA, RECTA);
+      poner([-g, g, -g, g], [-g, g, -g, g], [y + nudo, y + 8, 0, 1], [x, z, 1, -99], RECTA, RECTA);
     }
     geo.instanceCount = n;
     for (const k of ATRIBUTOS) {
