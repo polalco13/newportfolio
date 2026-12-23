@@ -33,7 +33,7 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
   const { giro } = escultura;
   const raton = { x: 0, y: 0, sx: 0, sy: 0 };
   let agarre: { id: number; x: number; y: number; base: number; max: number; pieza: boolean; tiron: number } | null = null;
-  let toque = false;
+  let toque = ''; // con qué se ha tocado sin arrastrar: mouse, touch o pen
   let tocado = false;
   let ultima = 0;
 
@@ -98,7 +98,7 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
 
   const fin = (e: PointerEvent) => {
     if (!agarre || e.pointerId !== agarre.id) return;
-    toque = agarre.max < TOQUE && e.type === 'pointerup';
+    toque = agarre.max < TOQUE && e.type === 'pointerup' ? e.pointerType : '';
     const hundida = agarre.tiron < -(escultura.hondo - escultura.alto) * 0.7; // un tirón corto y rápido también vale
     soltar();
     if (hundida && e.type === 'pointerup') mandos.alternar();
@@ -122,10 +122,11 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
     inclina.y = corto(alto - centro[1]);
   }
 
-  // El toque se atiende en click: en táctil el foco cambia después de pointerup, e iOS solo abre el teclado desde aquí.
+  // El toque se atiende en click: el foco cambia después de pointerup.
   lienzo.addEventListener('click', (e) => {
     if (!toque) return;
-    toque = false;
+    const con = toque;
+    toque = '';
     const z = zona(e);
     const q = pintura(e);
     if (q && !pausado()) {
@@ -135,7 +136,7 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
     if (z === 'pieza') giro.vel += pausado() ? 0 : 6 * (e.clientX > innerWidth / 2 ? -1 : 1);
     else if (z === 'quien') mandos.alternar();
     else if (z === 'que') mandos.siguiente();
-    else mandos.escribir();
+    else if (con === 'mouse') mandos.escribir(); // con el dedo sacaría el teclado: ahí solo lo abre el hueco de la frase
   }, { signal });
 
   // Con la página ampliada o más alta que la pantalla, el dedo tiene que poder moverla.
