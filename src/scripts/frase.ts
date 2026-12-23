@@ -243,7 +243,7 @@ async function copiar(texto: string) {
   } catch {
     // Sin permiso o dentro de otra aplicación: el método antiguo.
   }
-  const a = Object.assign(document.createElement('textarea'), { value: texto });
+  const a = Object.assign(document.createElement('textarea'), { value: texto, inputMode: 'none' }); // sin teclado en el móvil
   a.style.cssText = 'position:fixed;top:0;opacity:0';
   document.body.append(a);
   a.select();
