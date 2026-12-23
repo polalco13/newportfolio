@@ -1,12 +1,12 @@
 // La frase de la portada: cambia de oficio, elige para qué, escribe cuándo y dónde, y prepara el correo.
-// El patio escucha los cambios con frase.al() y también puede cambiarla con frase.poner().
+// El patio (scripts/patio.ts) escucha los cambios con frase.al() y también puede cambiarla.
 import { INICIO, enlaceCorreo, mensaje, opcion, type Estado, type Frase, type Oficio, type Que } from '../content/frase';
 
-type Cambio = 'inicio' | 'quien' | 'que' | 'detalle' | 'enviar' | 'copiar';
+export type Cambio = 'inicio' | 'quien' | 'que' | 'detalle' | 'enviar' | 'copiar';
 type Oyente = (estado: Estado, cambio: Cambio) => void;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const { t, correo, patio } = JSON.parse($('frase-datos').textContent!) as { t: Frase; correo: string; patio: Record<Que, [string, string]> };
+const { t, correo } = JSON.parse($('frase-datos').textContent!) as { t: Frase; correo: string };
 const quien = $<HTMLButtonElement>('quien');
 const que = $<HTMLButtonElement>('que');
 const detalle = $<HTMLInputElement>('detalle');
@@ -40,6 +40,29 @@ function avisar(cambio: Cambio) {
 }
 
 export const frase = {
+  get estado(): Readonly<Estado> {
+    return estado;
+  },
+  /** Las palabras de los muros, y lo que hay escrito para el suelo. */
+  get muros() {
+    return { quien: t.quien[estado.quien].muro, que: opcion(t, estado).muro };
+  },
+  get suelo() {
+    return { texto: estado.detalle.trim(), vacio: t.suelo };
+  },
+  get eligiendo() {
+    return !lista.hidden;
+  },
+  alternar() {
+    frase.poner({ quien: estado.quien === 'dj' ? 'ing' : 'dj' });
+  },
+  siguiente() {
+    const l = t.que[estado.quien];
+    frase.poner({ que: l[(l.findIndex((o) => o.id === estado.que) + 1) % l.length]!.id });
+  },
+  escribir() {
+    detalle.focus();
+  },
   al(fn: Oyente) {
     oyentes.add(fn);
     fn({ ...estado }, 'inicio');
@@ -130,7 +153,7 @@ addEventListener('pointerdown', (e) => {
 addEventListener('resize', colocar);
 addEventListener('scroll', colocar, { passive: true });
 
-quien.addEventListener('click', () => frase.poner({ quien: estado.quien === 'dj' ? 'ing' : 'dj' }));
+quien.addEventListener('click', frase.alternar);
 que.addEventListener('click', () => (lista.hidden ? abrir() : cerrar()));
 que.addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -189,24 +212,6 @@ for (const oficio of ['dj', 'ing'] as const) {
   if (o) Object.assign(estado, { quien: oficio, que: o.id, detalle: (traido.get('detalle') ?? '').slice(0, detalle.maxLength) });
 }
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-
-// La imagen fija del patio: la nueva entra encima cuando ya está descargada, y solo si sigue siendo la elegida.
-const marco = $('patio');
-frase.al(async ({ que: id }) => {
-  const actual = marco.lastElementChild as HTMLPictureElement;
-  const [ancha, alta] = patio[id];
-  if (actual.querySelector('img')!.getAttribute('src') === ancha) return;
-  const nueva = actual.cloneNode(true) as HTMLPictureElement;
-  nueva.querySelector('source')!.srcset = alta;
-  const img = nueva.querySelector('img')!;
-  img.src = ancha;
-  await img.decode().catch(() => {});
-  if (estado.que !== id) return;
-  marco.append(nueva);
-  setTimeout(() => {
-    while (marco.children.length > 1 && marco.firstElementChild !== nueva) marco.firstElementChild!.remove();
-  }, 600);
-});
 
 pintar();
 document.fonts?.ready.then(pintar); // el ancho del hueco depende de la letra

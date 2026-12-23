@@ -1,10 +1,12 @@
 ---
-// La portada: una frase que se completa y sale como correo. Detrás, el patio (de momento, una imagen fija por
-// elección). La frase es HTML normal: se lee, se rellena y se envía aunque el patio no llegue.
+// La portada: una frase que se completa y sale como correo. Detrás, el patio: una imagen fija por elección y,
+// si el dispositivo puede, el mismo patio en 3D. La frase es HTML normal: funciona aunque el patio no llegue.
 import ArrowLeftRight from '@lucide/astro/icons/arrow-left-right';
 import ChevronDown from '@lucide/astro/icons/chevron-down';
 import Copy from '@lucide/astro/icons/copy';
 import Mail from '@lucide/astro/icons/mail';
+import Pause from '@lucide/astro/icons/pause';
+import Play from '@lucide/astro/icons/play';
 import archivo from '../assets/fonts/archivo.woff2?url';
 import Base from '../layouts/Base.astro';
 import Brand from './Brand.astro';
@@ -74,6 +76,7 @@ const [ancha, alta] = patio[INICIO.que]!;
             type="text"
             maxlength="60"
             autocomplete="off"
+            autocapitalize="none"
             enterkeyhint="done"
             aria-label={t.cuando}
             placeholder={t.ejemplo.dj}
@@ -115,6 +118,9 @@ const [ancha, alta] = patio[INICIO.que]!;
         }
       </p>
       <p class="legal"><span>{c.noCookies} · </span><a class="enlace" href={c.privacyPath}>{c.privacy}</a></p>
+      <button type="button" id="pausa" aria-label={t.pausar} title={t.pausar}
+        ><Pause size={20} stroke-width={1.5} aria-hidden="true" /><Play size={20} stroke-width={1.5} aria-hidden="true" /></button
+      >
     </footer>
   </div>
 
@@ -124,6 +130,7 @@ const [ancha, alta] = patio[INICIO.que]!;
 
 <script>
   import '../scripts/frase';
+  import '../scripts/patio';
 </script>
 
 <style is:global>
@@ -134,12 +141,22 @@ const [ancha, alta] = patio[INICIO.que]!;
     font-stretch: 62% 125%;
     font-display: swap;
   }
+  /* Registrado para que el fondo de la frase cambie a la vez que la pintura, y no de golpe. */
+  @property --fondo {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #4a0d10;
+  }
   html {
     --fondo: #4a0d10;
     --accion-tinta: #4a0d14;
     --lista-tinta: #2b0a0e;
     --lista-activo: #ffd9cc;
     background: var(--fondo);
+    transition: --fondo 0.6s ease;
+  }
+  html[data-patio='vivo'] {
+    transition: --fondo 1s ease 0.5s; /* lo que tardan las letras en hundirse */
   }
   html[data-quien='ing'] {
     --fondo: #04282e;
@@ -185,6 +202,32 @@ const [ancha, alta] = patio[INICIO.que]!;
     from {
       opacity: 0;
     }
+  }
+  /* El patio en 3D aparece encima de la imagen con el mismo encuadre: el relevo no se nota. */
+  #lienzo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: grab;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #lienzo.agarrado {
+    cursor: grabbing;
+  }
+  [data-patio='vivo'] #lienzo {
+    opacity: 1;
+    transition: opacity 0.5s linear;
+  }
+  /* La página deja pasar la mano hasta el patio, menos en lo que se lee o se toca. */
+  .pagina {
+    pointer-events: none;
+  }
+  .pagina :is(h1, header p, form, footer) {
+    pointer-events: auto;
   }
 
   .pagina {
@@ -300,6 +343,29 @@ const [ancha, alta] = patio[INICIO.que]!;
   .pagina,
   #lista {
     touch-action: manipulation;
+  }
+  #pausa {
+    position: absolute;
+    top: 15px;
+    right: calc(max(var(--aire), env(safe-area-inset-right)) - 12px);
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  [data-patio='vivo'] #pausa {
+    display: grid;
+  }
+  #pausa svg {
+    grid-area: 1 / 1;
+  }
+  #pausa:not(.parado) svg:last-child,
+  #pausa.parado svg:first-child {
+    visibility: hidden;
   }
   #lista {
     position: fixed;
@@ -502,6 +568,10 @@ const [ancha, alta] = patio[INICIO.que]!;
       min-width: 40px;
       font-size: 0.9375rem;
     }
+    #pausa {
+      top: max(6px, env(safe-area-inset-top) - 12px);
+      right: 129px;
+    }
     .docs {
       gap: 16px;
     }
@@ -509,6 +579,15 @@ const [ancha, alta] = patio[INICIO.que]!;
   @media (max-width: 350px) {
     .linea {
       font-size: 1.4375rem;
+    }
+    .pagina h1 {
+      font-size: 1.0625rem;
+    }
+    .idiomas a {
+      min-width: 34px;
+    }
+    #pausa {
+      right: 108px;
     }
   }
   @media (max-width: 480px) {
@@ -535,6 +614,9 @@ const [ancha, alta] = patio[INICIO.que]!;
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    html {
+      transition: none;
+    }
     #patio picture + picture {
       animation: none;
     }

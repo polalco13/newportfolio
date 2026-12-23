@@ -45,6 +45,9 @@ export interface Frase {
   noCopiado: string;
   para: string;
   asunto: string;
+  /** El botón que para el patio, y el que lo vuelve a poner en marcha. */
+  pausar: string;
+  reanudar: string;
 }
 
 export const FRASE: Record<Lang, Frase> = {
@@ -83,6 +86,8 @@ export const FRASE: Record<Lang, Frase> = {
     noCopiado: 'Escríbeme a',
     para: 'Para',
     asunto: 'Asunto',
+    pausar: 'Pausar la animación',
+    reanudar: 'Reanudar la animación',
   },
   ca: {
     rol: 'Enginyer de programari i DJ com a ALCO',
@@ -119,6 +124,8 @@ export const FRASE: Record<Lang, Frase> = {
     noCopiado: 'Escriu-me a',
     para: 'Per a',
     asunto: 'Assumpte',
+    pausar: 'Atura l’animació',
+    reanudar: 'Reprèn l’animació',
   },
   en: {
     rol: 'Software engineer, and DJ as ALCO',
@@ -155,6 +162,8 @@ export const FRASE: Record<Lang, Frase> = {
     noCopiado: 'Write to me at',
     para: 'To',
     asunto: 'Subject',
+    pausar: 'Pause the animation',
+    reanudar: 'Resume the animation',
   },
 };
 
