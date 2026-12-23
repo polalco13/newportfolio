@@ -1,0 +1,53 @@
+---
+// Las páginas de solo texto (privacidad y 404), con la letra y el color de la portada.
+import type { ComponentProps } from 'astro/types';
+import '../styles/archivo.css';
+import archivo from '../assets/fonts/archivo.woff2?url';
+import Base from './Base.astro';
+
+type Props = ComponentProps<typeof Base>;
+---
+
+<Base font={archivo} themeColor="#4a0d10" {...Astro.props}>
+  <main><slot /></main>
+</Base>
+
+<style is:global>
+  html {
+    background: #4a0d10;
+  }
+  body {
+    background: none;
+    color: #fff;
+    font: 450 1.125rem/1.55 Archivo, 'Helvetica Neue', Arial, sans-serif;
+  }
+  :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+  main {
+    max-width: calc(36em + 48px);
+    padding: max(48px, 12vh) max(24px, env(safe-area-inset-right)) 64px max(24px, 7vw, env(safe-area-inset-left));
+  }
+  h1 {
+    margin: 0 0 0.6em;
+    font-size: clamp(2.25rem, 6vw, 4rem);
+    font-weight: 750;
+    font-stretch: 112%;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0 0 1em;
+    text-wrap: pretty;
+  }
+  main a {
+    display: inline-block;
+    padding: 0.6em 0;
+    text-underline-offset: 0.22em;
+  }
+  main a:hover {
+    text-decoration-thickness: 2px;
+  }
+</style>

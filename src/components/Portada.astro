@@ -9,6 +9,7 @@ import MoveDown from '@lucide/astro/icons/move-down';
 import Pause from '@lucide/astro/icons/pause';
 import Play from '@lucide/astro/icons/play';
 import Rotate3d from '@lucide/astro/icons/rotate-3d';
+import '../styles/archivo.css';
 import archivo from '../assets/fonts/archivo.woff2?url';
 import Base from '../layouts/Base.astro';
 import Brand from './Brand.astro';
@@ -29,6 +30,7 @@ const t = FRASE[lang];
 const o = opcion(t, INICIO);
 const alternates = [...LANGS.map((l) => ({ lang: l, href: pagePath('home', l) })), { lang: 'x-default', href: '/' }];
 const docs: DocId[] = ['alco', 'cv'];
+const sitio = new URL('/', Astro.site).href;
 
 // Un fotograma por elección, vista e idioma: los muros dicen lo mismo que la frase.
 const todas = import.meta.glob<string>('../assets/patio/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -44,12 +46,15 @@ const [ancha, alta] = patio[INICIO.que]!;
   description={c.description.home}
   canonical={negotiated ? '/' : pagePath('home', lang)}
   alternates={alternates}
-  ogImage="/og/home.jpg"
-  ogAlt="ALCO · Pol Alcoverro · DJ · Software engineer · Barcelona"
+  ogImage="/og/patio.jpg"
+  ogAlt={c.ogAlt}
   ogLocale={c.ogLocale}
-  schema={[{ '@type': 'WebSite', name: 'polalco.com', url: 'https://www.polalco.com/', inLanguage: ['es', 'ca', 'en'] }]}
+  schema={[
+    { '@type': 'WebSite', '@id': `${sitio}#web`, name: 'polalco.com', alternateName: ['Pol Alcoverro', 'ALCO'], url: sitio, inLanguage: LANGS },
+    { '@type': 'ProfilePage', name: c.title.home, url: new URL(pagePath('home', lang), sitio).href, inLanguage: lang, isPartOf: { '@id': `${sitio}#web` }, mainEntity: { '@id': `${sitio}#pol` } },
+  ]}
   font={archivo}
-  themeColor="#7d1f22"
+  themeColor="#5b0e13"
 >
   <div id="patio" aria-hidden="true">
     <picture>
@@ -63,16 +68,20 @@ const [ancha, alta] = patio[INICIO.que]!;
     <header>
       <h1 translate="no">Pol Alcoverro</h1>
       <p>{t.rol}</p>
+      <button type="button" id="mover" aria-label={t.mover} title={t.mover} hidden><Rotate3d size={20} stroke-width={1.5} aria-hidden="true" /></button>
+      <button type="button" id="pausa" aria-label={t.pausar} title={t.pausar}
+        ><Pause size={20} stroke-width={1.5} aria-hidden="true" /><Play size={20} stroke-width={1.5} aria-hidden="true" /></button
+      >
     </header>
 
     <main>
-      <form id="frase">
+      <form id="frase" aria-label={t.enviar}>
         <p class="linea">
           {t.busco}{' '}
           <button type="button" class="elige" id="quien" aria-label={`${t.busco} ${t.quien.dj.texto}. ${t.cambiar} ${t.quien.ing.texto}`}
             ><span>{t.quien.dj.texto}</span><ArrowLeftRight size={20} stroke-width={1.5} aria-hidden="true" /></button
           >{' '}<span id="nexo">{o.nexo}</span>{' '}
-          <button type="button" class="elige" id="que" aria-haspopup="listbox" aria-expanded="false"
+          <button type="button" class="elige" id="que" aria-haspopup="listbox" aria-expanded="false" aria-label={`${t.lista}: ${o.texto}`}
             ><span>{o.texto}</span><ChevronDown size={20} stroke-width={1.5} aria-hidden="true" /></button
           >{' '}<input
             id="detalle"
@@ -92,8 +101,9 @@ const [ancha, alta] = patio[INICIO.que]!;
           >
           <p id="aviso" role="status"></p>
         </div>
+        <p id="dicho" role="status"></p>
       </form>
-      <ul id="lista" role="listbox" tabindex="-1" aria-label={t.lista} hidden></ul>
+      <ul id="lista" role="listbox" aria-label={t.lista} hidden></ul>
     </main>
 
     <footer>
@@ -106,7 +116,7 @@ const [ancha, alta] = patio[INICIO.que]!;
           ))
         }
       </nav>
-      <ul class="redes">
+      <ul class="redes" role="list">
         <li><a href={LINKS.instagram} aria-label="Instagram" title="Instagram"><Brand name="instagram" /></a></li>
         <li><a href={LINKS.linkedin} aria-label="LinkedIn" title="LinkedIn"><Brand name="linkedin" /></a></li>
         <li><a href={LINKS.github} aria-label="GitHub" title="GitHub"><Brand name="github" /></a></li>
@@ -114,17 +124,13 @@ const [ancha, alta] = patio[INICIO.que]!;
       <p class="docs">
         {
           docs.map((d) => (
-            <a class="enlace" href={`${DOCS[d].path}?src=home`} download={DOCS[d].filename} type="application/pdf" title={c.doc[d].meta(DOCS[d].pages, docSize(d, lang))}>
+            <a class="enlace" href={`${DOCS[d].path}?src=home`} download={DOCS[d].filename} type="application/pdf" hreflang="en" title={c.doc[d].meta(DOCS[d].pages, docSize(d, lang))}>
               {c.doc[d].label}
             </a>
           ))
         }
       </p>
       <p class="legal"><span>{c.noCookies} · </span><a class="enlace" href={c.privacyPath}>{c.privacy}</a></p>
-      <button type="button" id="mover" aria-label={t.mover} title={t.mover} hidden><Rotate3d size={20} stroke-width={1.5} aria-hidden="true" /></button>
-      <button type="button" id="pausa" aria-label={t.pausar} title={t.pausar}
-        ><Pause size={20} stroke-width={1.5} aria-hidden="true" /><Play size={20} stroke-width={1.5} aria-hidden="true" /></button
-      >
     </footer>
   </div>
 
@@ -146,11 +152,12 @@ const [ancha, alta] = patio[INICIO.que]!;
         document.querySelector('#quien span').textContent = d.t.quien[quien].texto;
         document.getElementById('nexo').textContent = o.nexo;
         document.querySelector('#que span').textContent = o.texto;
+        document.getElementById('que').setAttribute('aria-label', d.t.lista + ': ' + o.texto);
         document.getElementById('detalle').placeholder = d.t.ejemplo[quien];
       } catch (e) {}
     })();
   </script>
-  <noscript><style>#copiar, .elige svg { display: none !important; }</style></noscript>
+  <noscript><style>#copiar, #detalle, .elige svg { display: none !important; } .elige { border-color: transparent !important; pointer-events: none; }</style></noscript>
 </Base>
 
 <script>
@@ -159,13 +166,6 @@ const [ancha, alta] = patio[INICIO.que]!;
 </script>
 
 <style is:global>
-  @font-face {
-    font-family: Archivo;
-    src: url(../assets/fonts/archivo.woff2) format('woff2');
-    font-weight: 100 900;
-    font-stretch: 62% 125%;
-    font-display: swap;
-  }
   /* Registrado para que el fondo de la frase cambie a la vez que la pintura, y no de golpe. */
   @property --fondo {
     syntax: '<color>';
@@ -269,6 +269,10 @@ const [ancha, alta] = patio[INICIO.que]!;
     opacity: 1;
     visibility: visible;
     transition: opacity 0.35s;
+  }
+  :root:has(#lista:not([hidden])) #pista {
+    opacity: 0;
+    visibility: hidden;
   }
   #pista::before {
     content: '';
@@ -389,9 +393,19 @@ const [ancha, alta] = patio[INICIO.que]!;
     color: inherit;
     opacity: 0.72;
   }
+  /* El hueco recibe este aspecto también con el dedo: un fondo suave y la línea más gruesa, en vez del recuadro. */
   #detalle:focus-visible {
-    outline: none;
+    outline: 2px solid transparent; /* se ve con los colores forzados del sistema */
     border-bottom-width: 0.12em;
+    background: rgb(255 255 255 / 0.14);
+  }
+  #dicho {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   #medida {
     position: absolute;
@@ -421,6 +435,9 @@ const [ancha, alta] = patio[INICIO.que]!;
     background: none;
     cursor: pointer;
   }
+  .pagina svg {
+    flex: none;
+  }
   #mover {
     margin-right: 44px;
   }
@@ -440,11 +457,13 @@ const [ancha, alta] = patio[INICIO.que]!;
     top: 0;
     z-index: 2;
     min-width: 240px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 16px);
+    overflow: auto;
     padding: 6px;
     border-radius: 6px;
     background: #fff;
     color: var(--lista-tinta);
-    outline: none;
     box-shadow: 0 8px 40px rgb(0 0 0 / 0.24);
   }
   #lista li {
@@ -456,6 +475,13 @@ const [ancha, alta] = patio[INICIO.que]!;
   }
   #lista .activo {
     background: var(--lista-activo);
+  }
+  #lista li:focus-visible {
+    outline: 2px solid var(--lista-tinta);
+    outline-offset: -2px;
+  }
+  #lista.puntero li:focus-visible {
+    outline: none;
   }
   #lista [aria-selected='true'] {
     font-weight: 700;
@@ -474,6 +500,7 @@ const [ancha, alta] = patio[INICIO.que]!;
     gap: 10px;
     min-height: 48px;
     padding: 0 20px;
+    border: 1px solid transparent; /* el borde del botón con los colores forzados del sistema */
     border-radius: 4px;
     background: #fff;
     color: var(--accion-tinta);
@@ -525,12 +552,17 @@ const [ancha, alta] = patio[INICIO.que]!;
     background: #fff;
     color: var(--accion-tinta);
     font-weight: 600;
+    overflow-wrap: anywhere;
     opacity: 0;
-    pointer-events: none;
     transition: opacity 0.3s;
+  }
+  .acciones > #aviso:not(.visible) {
+    pointer-events: none;
   }
   #aviso.visible {
     opacity: 1;
+    -webkit-user-select: text;
+    user-select: text; /* si no se ha podido copiar, la dirección se copia de aquí */
   }
 
   .pagina footer {
@@ -552,7 +584,7 @@ const [ancha, alta] = patio[INICIO.que]!;
   .redes a {
     display: grid;
     place-items: center;
-    min-width: 44px;
+    min-width: max(44px, 2.6em);
     height: 44px;
     text-decoration: none;
   }
@@ -660,8 +692,11 @@ const [ancha, alta] = patio[INICIO.que]!;
     .idiomas a {
       min-width: 34px;
     }
+    .pagina header p {
+      margin-top: 6px;
+    }
     #pausa {
-      right: 108px;
+      right: 112px;
     }
   }
   @media (max-width: 480px) {
@@ -685,6 +720,46 @@ const [ancha, alta] = patio[INICIO.que]!;
     }
     .acciones {
       margin-top: 8px;
+    }
+  }
+  /* Tan poco alto (página muy ampliada) que el aviso taparía el nombre: va debajo de los botones. */
+  @media (max-height: 340px) {
+    #aviso.visible {
+      position: static;
+      flex-basis: 100%;
+    }
+  }
+  /* En em, para que cuente la letra que cada persona tenga puesta: con ella al doble en un móvil, nada cabe al lado del nombre. */
+  @media (max-width: 19.5em) {
+    .pagina .idiomas {
+      position: static;
+      flex-basis: 100%;
+      margin-left: -12px;
+    }
+    .pagina :is(#pausa, #mover) {
+      position: static;
+      margin: 0 0 0 -12px;
+    }
+    [data-patio='vivo'] :is(#pausa, #mover:not([hidden])) {
+      display: inline-grid;
+    }
+    .elige {
+      white-space: normal;
+    }
+    #aviso.visible {
+      position: static;
+      flex-basis: 100%;
+    }
+  }
+  /* Con los colores del sistema no hay degradados: lo que lleva icono necesita su propio fondo. */
+  @media (forced-colors: active) {
+    .pagina :is(#pausa, #mover, #copiar, .idiomas a, .redes a) {
+      background: Canvas;
+    }
+  }
+  @media (prefers-contrast: more) {
+    #detalle::placeholder {
+      opacity: 1;
     }
   }
   @media (prefers-reduced-motion: reduce) {

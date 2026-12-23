@@ -11,11 +11,14 @@ const quien = $<HTMLButtonElement>('quien');
 const que = $<HTMLButtonElement>('que');
 const detalle = $<HTMLInputElement>('detalle');
 const lista = $<HTMLUListElement>('lista');
+const barra = document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!;
 
 const estado: Estado = { ...INICIO };
 /** Al volver a un oficio, vuelve su última elección. */
 const recuerdo: Record<Oficio, Que> = { dj: t.que.dj[0]!.id, ing: t.que.ing[0]!.id };
 const oyentes = new Set<Oyente>();
+/** La barra del navegador, del color del muro. */
+const BARRA: Record<Oficio, string> = { dj: '#5b0e13', ing: '#05333b' };
 
 function pintar() {
   const o = opcion(t, estado);
@@ -24,6 +27,7 @@ function pintar() {
   quien.setAttribute('aria-label', `${t.busco} ${t.quien[estado.quien].texto}. ${t.cambiar} ${t.quien[otro].texto}`);
   $('nexo').textContent = o.nexo;
   que.firstElementChild!.textContent = o.texto;
+  que.setAttribute('aria-label', `${t.lista}: ${o.texto}`);
   detalle.placeholder = t.ejemplo[estado.quien];
   if (detalle.value !== estado.detalle) detalle.value = estado.detalle;
   // El hueco mide lo que su texto (field-sizing no está en todos los navegadores).
@@ -33,9 +37,13 @@ function pintar() {
   $<HTMLAnchorElement>('enviar').href = enlaceCorreo(t, estado, correo);
   document.documentElement.dataset.quien = estado.quien;
   document.documentElement.dataset.que = estado.que;
+  barra.content = BARRA[estado.quien];
 }
 function avisar(cambio: Cambio) {
   pintar();
+  if (cambio !== 'enviar' && cambio !== 'copiar') callar();
+  // El botón del oficio cambia media frase: quien no la ve tiene que oírla entera.
+  if (cambio === 'quien') $('dicho').textContent = `${t.busco} ${t.quien[estado.quien].texto} ${opcion(t, estado).nexo} ${opcion(t, estado).texto}`;
   for (const fn of oyentes) fn({ ...estado }, cambio);
 }
 
@@ -85,20 +93,25 @@ export const frase = {
   },
 };
 
-// Lista de «para qué»: role=listbox con el teclado completo.
+// Lista de «para qué»: role=listbox con el teclado completo. El foco va a la opción misma, que es lo que mejor siguen los lectores de pantalla.
 let activo = 0;
 function marcar(i: number) {
   activo = i;
   [...lista.children].forEach((li, j) => li.classList.toggle('activo', j === i));
-  lista.setAttribute('aria-activedescendant', lista.children[i]!.id);
+  const li = lista.children[i] as HTMLElement;
+  li.focus({ preventScroll: true });
+  lista.scrollTop = Math.min(li.offsetTop, Math.max(lista.scrollTop, li.offsetTop + li.offsetHeight - lista.clientHeight));
 }
-function abrir() {
+function abrir(conPuntero = false) {
+  callar();
+  lista.classList.toggle('puntero', conPuntero); // con el dedo o el ratón no se pinta el recuadro del teclado
   const opciones = t.que[estado.quien];
   lista.replaceChildren(
     ...opciones.map((o, i) => {
       const li = document.createElement('li');
       li.setAttribute('role', 'option');
       li.id = `op-${o.id}`;
+      li.tabIndex = -1;
       li.textContent = o.lista ?? o.texto;
       li.setAttribute('aria-selected', String(o.id === estado.que));
       li.addEventListener('pointermove', () => marcar(i));
@@ -110,7 +123,6 @@ function abrir() {
   que.setAttribute('aria-expanded', 'true');
   colocar();
   marcar(opciones.findIndex((o) => o.id === estado.que));
-  lista.focus({ preventScroll: true });
 }
 // Debajo del botón si cabe; si no, encima. Siempre dentro de la pantalla.
 function colocar() {
@@ -133,6 +145,7 @@ function elegir(i: number, conTeclado = true) {
   frase.poner({ que: t.que[estado.quien][i]!.id });
 }
 lista.addEventListener('keydown', (e) => {
+  lista.classList.remove('puntero');
   const n = lista.children.length;
   if (e.key === 'ArrowDown') marcar((activo + 1) % n);
   else if (e.key === 'ArrowUp') marcar((activo - 1 + n) % n);
@@ -154,7 +167,7 @@ addEventListener('resize', colocar);
 addEventListener('scroll', colocar, { passive: true });
 
 quien.addEventListener('click', frase.alternar);
-que.addEventListener('click', () => (lista.hidden ? abrir() : cerrar()));
+que.addEventListener('click', (e) => (lista.hidden ? abrir(e.detail > 0) : cerrar(true, e.detail === 0)));
 que.addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   e.preventDefault();
@@ -162,21 +175,37 @@ que.addEventListener('keydown', (e) => {
 });
 detalle.addEventListener('input', () => frase.poner({ detalle: detalle.value }));
 
+// El aviso se queda hasta que se hace otra cosa: nadie tiene que leerlo contrarreloj.
+const aviso = $('aviso');
 let reloj = 0;
 function decir(texto: string) {
-  const aviso = $('aviso');
-  aviso.textContent = texto;
-  aviso.classList.add('visible');
   clearTimeout(reloj);
-  reloj = window.setTimeout(() => aviso.classList.remove('visible'), 6000);
+  aviso.textContent = ''; // vacío primero: así el lector de pantalla lo repite aunque diga lo mismo
+  reloj = window.setTimeout(() => {
+    aviso.textContent = texto;
+    aviso.classList.add('visible');
+  }, 50);
 }
+function callar() {
+  clearTimeout(reloj);
+  aviso.classList.remove('visible');
+  reloj = window.setTimeout(() => (aviso.textContent = ''), 300);
+}
+addEventListener('pointerdown', (e) => {
+  if (!aviso.contains(e.target as Node)) callar();
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') callar();
+});
 $('enviar').addEventListener('click', () => {
   avisar('enviar');
   decir(t.sinCorreo);
 });
 $('frase').addEventListener('submit', (e) => {
   e.preventDefault();
-  detalle.blur();
+  // En el móvil, «Hecho» esconde el teclado; con teclado de verdad, el foco sigue hacia el botón de escribir.
+  if (matchMedia('(pointer: coarse)').matches) detalle.blur();
+  else $('enviar').focus();
 });
 $('copiar').addEventListener('click', async () => {
   const m = mensaje(t, estado);

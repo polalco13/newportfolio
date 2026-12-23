@@ -29,7 +29,7 @@ interface Props {
 const { lang, title, description, canonical, alternates, ogImage, ogAlt, ogLocale, schema = [], noindex = false, theme = 'night', font = fontUrl, themeColor = theme === 'day' ? '#f4f2f7' : '#14111c' } = Astro.props;
 const site = Astro.site ?? new URL('https://www.polalco.com');
 const abs = (path: string) => new URL(path, site).href;
-const OG_LOCALE: Record<string, string> = { es: 'es_ES', ca: 'ca_ES', en: 'en_US' };
+const OG_LOCALE: Record<string, string> = { es: 'es_ES', ca: 'ca_ES', en: 'en_GB' };
 
 const person = {
   '@context': 'https://schema.org',
@@ -39,7 +39,6 @@ const person = {
   alternateName: 'ALCO',
   url: abs('/'),
   jobTitle: ['Software Engineer', 'DJ'],
-  worksFor: { '@type': 'Organization', name: 'The Etailers' },
   alumniOf: { '@type': 'CollegeOrUniversity', name: 'Universitat Politècnica de Catalunya' },
   knowsLanguage: ['ca', 'es', 'en'],
   address: { '@type': 'PostalAddress', addressLocality: 'Barcelona', addressCountry: 'ES' },
