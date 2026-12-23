@@ -16,7 +16,7 @@ import { leerMalla } from './malla';
 import { U, materialCielo, materialGota, materialHoja, materialPatio, materialPiscina, texturaObra, texturaPalma } from './materiales';
 import { crearOndas } from './ondas';
 import { PALETAS } from './paletas';
-import type { Recursos } from './recursos';
+import { SinFuerza, type Recursos } from './recursos';
 import { lineas } from './suelo';
 import { VISTAS } from './vistas';
 
@@ -66,7 +66,7 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
   const renderer = new WebGLRenderer({ canvas: lienzo, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
   if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float')) {
     renderer.dispose();
-    throw new Error('sin texturas de coma flotante');
+    throw new SinFuerza('sin texturas de coma flotante');
   }
   renderer.toneMapping = NeutralToneMapping;
   const control = new AbortController();
@@ -251,7 +251,7 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
   });
   if (perdido || ms > INSUFICIENTE) {
     soltarTodo();
-    throw new Error(perdido ? 'se ha perdido la gráfica' : `gráfica insuficiente (${Math.round(ms)} ms)`);
+    throw perdido ? new Error('se ha perdido la gráfica') : new SinFuerza(`gráfica insuficiente (${Math.round(ms)} ms)`);
   }
   const vigia = crearVigia(elegido, aplicar);
   let contar = () => {};

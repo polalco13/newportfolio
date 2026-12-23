@@ -8,6 +8,9 @@ import mallaM from '../assets/patio3d/malla-m.bin?url';
 import reboteD from '../assets/patio3d/rebote-d.webp?url';
 import reboteM from '../assets/patio3d/rebote-m.webp?url';
 
+/** El dispositivo no puede con el patio: no tiene sentido volver a intentarlo. */
+export class SinFuerza extends Error {}
+
 export type Modo = 'd' | 'm';
 /** La misma frontera que usa la imagen fija (max-aspect-ratio: 8/10). */
 export const modoDe = (w: number, h: number): Modo => (w / h <= 0.8 ? 'm' : 'd');

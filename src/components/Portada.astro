@@ -222,11 +222,13 @@ const [ancha, alta] = patio[INICIO.que]!;
     opacity: 1;
     transition: opacity 0.5s linear;
   }
-  /* La página deja pasar la mano hasta el patio, menos en lo que se lee o se toca. */
-  .pagina {
+  /* Los huecos de la página dejan pasar la mano hasta el patio; todo lo que hay dentro de cada zona se toca. */
+  .pagina,
+  .pagina :is(header, main) {
     pointer-events: none;
   }
-  .pagina :is(h1, header p, form, footer) {
+  .pagina :is(header, main) > *,
+  .pagina footer {
     pointer-events: auto;
   }
 

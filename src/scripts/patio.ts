@@ -2,7 +2,7 @@
 // La frase no espera a nada de esto: si el 3D no llega o falla, se queda la imagen.
 import type { Que } from '../content/frase';
 import type { Patio } from '../patio/escena';
-import { modoDe, pedirRecursos, type Modo } from '../patio/recursos';
+import { SinFuerza, modoDe, pedirRecursos, type Modo } from '../patio/recursos';
 import { frase } from './frase';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -98,9 +98,11 @@ async function encender() {
   } catch (e) {
     console.info('Patio sin 3D:', e instanceof Error ? e.message : e);
     encendiendo = false;
-    caidas = 9; // no se insiste: la imagen fija ya dice lo mismo
     lienzo.remove();
     ponerImagen();
+    // Un navegador recién abierto puede no tener aún la gráfica lista, y una red floja puede fallar: se reintenta un par de veces.
+    caidas = e instanceof SinFuerza ? 9 : caidas + 1;
+    setTimeout(encender, 2000 * caidas);
   }
 }
 function apagar() {
