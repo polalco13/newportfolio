@@ -20,9 +20,13 @@ interface Props {
   noindex?: boolean;
   /** Las páginas de día (/dev) cambian el color de la barra del navegador y el esquema. */
   theme?: 'night' | 'day';
+  /** Letra que se precarga; por defecto, Hanken Grotesk. */
+  font?: string;
+  /** Color de la barra del navegador, si no es el del tema. */
+  themeColor?: string;
 }
 
-const { lang, title, description, canonical, alternates, ogImage, ogAlt, ogLocale, schema = [], noindex = false, theme = 'night' } = Astro.props;
+const { lang, title, description, canonical, alternates, ogImage, ogAlt, ogLocale, schema = [], noindex = false, theme = 'night', font = fontUrl, themeColor = theme === 'day' ? '#f4f2f7' : '#14111c' } = Astro.props;
 const site = Astro.site ?? new URL('https://www.polalco.com');
 const abs = (path: string) => new URL(path, site).href;
 const OG_LOCALE: Record<string, string> = { es: 'es_ES', ca: 'ca_ES', en: 'en_US' };
@@ -55,12 +59,12 @@ const graph = [person, ...schema.map((s) => ({ '@context': 'https://schema.org',
     <link rel="canonical" href={abs(canonical)} />
     {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={abs(a.href)} />)}
     {alternates.filter((a) => a.lang !== 'x-default' && a.lang !== lang).map((a) => <meta property="og:locale:alternate" content={OG_LOCALE[a.lang] ?? a.lang} />)}
-    <meta name="theme-color" content={theme === 'day' ? '#f4f2f7' : '#14111c'} />
+    <meta name="theme-color" content={themeColor} />
     <meta name="color-scheme" content={theme === 'day' ? 'light' : 'dark'} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="polalco.com" />
     <meta property="og:title" content={title} />

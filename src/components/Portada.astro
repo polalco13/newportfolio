@@ -1,0 +1,546 @@
+---
+// La portada: una frase que se completa y sale como correo. Detrás, el patio (de momento, una imagen fija por
+// elección). La frase es HTML normal: se lee, se rellena y se envía aunque el patio no llegue.
+import ArrowLeftRight from '@lucide/astro/icons/arrow-left-right';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import Copy from '@lucide/astro/icons/copy';
+import Mail from '@lucide/astro/icons/mail';
+import archivo from '../assets/fonts/archivo.woff2?url';
+import Base from '../layouts/Base.astro';
+import Brand from './Brand.astro';
+import { COPY, LINKS } from '../content/copy';
+import { docSize } from '../content/files';
+import { FRASE, INICIO, enlaceCorreo, opcion } from '../content/frase';
+import { DOCS, LANGS, pagePath, type DocId, type Lang } from '../../shared/site';
+
+interface Props {
+  lang: Lang;
+  /** La ruta sin idioma (/) la sirve el middleware en el idioma del navegador. */
+  negotiated: boolean;
+}
+
+const { lang, negotiated } = Astro.props;
+const c = COPY[lang];
+const t = FRASE[lang];
+const o = opcion(t, INICIO);
+const alternates = [...LANGS.map((l) => ({ lang: l, href: pagePath('home', l) })), { lang: 'x-default', href: '/' }];
+const docs: DocId[] = ['alco', 'cv'];
+
+// Un fotograma por elección, vista e idioma: los muros dicen lo mismo que la frase.
+const todas = import.meta.glob<string>('../assets/patio/*.webp', { eager: true, query: '?url', import: 'default' });
+const patio = Object.fromEntries(
+  Object.values(t.que).flat().map(({ id }) => [id, ['d', 'm'].map((v) => todas[`../assets/patio/${lang}-${id}-${v}.webp`]!)]),
+);
+const [ancha, alta] = patio[INICIO.que]!;
+---
+
+<Base
+  lang={lang}
+  title={c.title.home}
+  description={c.description.home}
+  canonical={negotiated ? '/' : pagePath('home', lang)}
+  alternates={alternates}
+  ogImage="/og/home.jpg"
+  ogAlt="ALCO · Pol Alcoverro · DJ · Software engineer · Barcelona"
+  ogLocale={c.ogLocale}
+  schema={[{ '@type': 'WebSite', name: 'polalco.com', url: 'https://www.polalco.com/', inLanguage: ['es', 'ca', 'en'] }]}
+  font={archivo}
+  themeColor="#7d1f22"
+>
+  <div id="patio" aria-hidden="true">
+    <picture>
+      <source media="(max-aspect-ratio: 8/10)" srcset={alta} />
+      <img src={ancha} alt="" fetchpriority="high" />
+    </picture>
+  </div>
+
+  <div class="pagina">
+    <header>
+      <h1 translate="no">Pol Alcoverro</h1>
+      <p>{t.rol}</p>
+    </header>
+
+    <main>
+      <form id="frase">
+        <p class="linea">
+          {t.busco}{' '}
+          <button type="button" class="elige" id="quien" aria-label={`${t.busco} ${t.quien.dj.texto}. ${t.cambiar} ${t.quien.ing.texto}`}
+            ><span>{t.quien.dj.texto}</span><ArrowLeftRight size={20} stroke-width={1.5} aria-hidden="true" /></button
+          >{' '}<span id="nexo">{o.nexo}</span>{' '}
+          <button type="button" class="elige" id="que" aria-haspopup="listbox" aria-expanded="false"
+            ><span>{o.texto}</span><ChevronDown size={20} stroke-width={1.5} aria-hidden="true" /></button
+          >{' '}<input
+            id="detalle"
+            type="text"
+            maxlength="60"
+            autocomplete="off"
+            enterkeyhint="done"
+            aria-label={t.cuando}
+            placeholder={t.ejemplo.dj}
+          /><span id="medida" aria-hidden="true"></span>
+        </p>
+        <div class="acciones">
+          <a id="enviar" href={enlaceCorreo(t, INICIO, LINKS.email)}><Mail size={20} stroke-width={1.5} aria-hidden="true" />{t.enviar}</a>
+          <button type="button" id="copiar" class="enlace"
+            ><Copy size={20} stroke-width={1.5} aria-hidden="true" /><span>{t.copiar[0]}<span class="resto">{t.copiar[1]}</span></span></button
+          >
+          <p id="aviso" role="status"></p>
+        </div>
+      </form>
+      <ul id="lista" role="listbox" tabindex="-1" aria-label={t.lista} hidden></ul>
+    </main>
+
+    <footer>
+      <nav class="idiomas" aria-label={c.language}>
+        {
+          LANGS.map((l) => (
+            <a href={pagePath('home', l)} hreflang={l} lang={l} aria-label={COPY[l].name} title={COPY[l].name} aria-current={l === lang ? 'true' : undefined}>
+              {l.toUpperCase()}
+            </a>
+          ))
+        }
+      </nav>
+      <ul class="redes">
+        <li><a href={LINKS.instagram} aria-label="Instagram" title="Instagram"><Brand name="instagram" /></a></li>
+        <li><a href={LINKS.linkedin} aria-label="LinkedIn" title="LinkedIn"><Brand name="linkedin" /></a></li>
+        <li><a href={LINKS.github} aria-label="GitHub" title="GitHub"><Brand name="github" /></a></li>
+      </ul>
+      <p class="docs">
+        {
+          docs.map((d) => (
+            <a class="enlace" href={`${DOCS[d].path}?src=home`} download={DOCS[d].filename} type="application/pdf" title={c.doc[d].meta(DOCS[d].pages, docSize(d, lang))}>
+              {c.doc[d].label}
+            </a>
+          ))
+        }
+      </p>
+      <p class="legal"><span>{c.noCookies} · </span><a class="enlace" href={c.privacyPath}>{c.privacy}</a></p>
+    </footer>
+  </div>
+
+  <script type="application/json" id="frase-datos" set:html={JSON.stringify({ t, correo: LINKS.email, patio })} />
+  <noscript><style>#copiar, .elige svg { display: none !important; }</style></noscript>
+</Base>
+
+<script>
+  import '../scripts/frase';
+</script>
+
+<style is:global>
+  @font-face {
+    font-family: Archivo;
+    src: url(../assets/fonts/archivo.woff2) format('woff2');
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+  }
+  html {
+    --fondo: #4a0d10;
+    --accion-tinta: #4a0d14;
+    --lista-tinta: #2b0a0e;
+    --lista-activo: #ffd9cc;
+    background: var(--fondo);
+  }
+  html[data-quien='ing'] {
+    --fondo: #04282e;
+    --accion-tinta: #06302f;
+    --lista-tinta: #062524;
+    --lista-activo: #c9ece6;
+  }
+  body {
+    background: none;
+    color: #fff;
+    font: 500 1.0625rem/1.4 Archivo, 'Helvetica Neue', Arial, sans-serif;
+    overscroll-behavior: none;
+  }
+  :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+
+  #patio {
+    position: fixed;
+    inset: 0;
+    background: var(--fondo);
+  }
+  #patio picture {
+    position: absolute;
+    inset: 0;
+  }
+  #patio img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 60%;
+  }
+  #patio picture + picture {
+    animation: tinte 0.5s ease both;
+  }
+  @keyframes tinte {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .pagina {
+    --aire: 40px;
+    position: relative;
+    isolation: isolate; /* los degradados van con z-index -1: por encima del patio y por debajo del texto */
+    min-height: 100svh;
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) auto;
+    gap: 24px 48px;
+    overflow: clip;
+    padding: 26px max(var(--aire), env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(var(--aire), env(safe-area-inset-left));
+  }
+  .pagina p,
+  .pagina ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pagina header {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+  }
+  .pagina h1 {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    line-height: 1.2;
+  }
+  .pagina main {
+    position: relative;
+    align-self: end;
+    min-width: 0;
+  }
+  /* El patio se oscurece justo desde la frase hacia abajo, y un poco tras el nombre, mida lo que mida la pantalla. */
+  .pagina main::before,
+  .pagina::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .pagina main::before {
+    inset: -120px -100vw -100vh;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--fondo) 74%, transparent) 130px, var(--fondo) 440px);
+  }
+  .pagina::before {
+    inset: 0 0 auto;
+    height: 110px;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--fondo) 62%, transparent) 45%, transparent);
+  }
+  #nexo {
+    white-space: nowrap;
+  }
+
+  .linea {
+    position: relative;
+    max-width: 23em;
+    font-size: clamp(1.875rem, 2.9vw, 2.875rem);
+    font-weight: 650;
+    line-height: 1.24;
+    text-wrap: balance;
+  }
+  .elige,
+  #detalle {
+    appearance: none;
+    margin: 0;
+    padding: 0 0 0.02em;
+    border: 0;
+    border-bottom: 0.07em solid;
+    border-radius: 0;
+    background: none;
+    line-height: inherit;
+  }
+  .elige {
+    max-width: 100%;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .elige svg {
+    width: 0.62em;
+    height: 0.62em;
+    margin-left: 0.14em;
+    vertical-align: -0.02em;
+  }
+  #detalle {
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+  #detalle::placeholder {
+    color: inherit;
+    opacity: 0.72;
+  }
+  #detalle:focus-visible {
+    outline: none;
+    border-bottom-width: 0.12em;
+  }
+  #medida {
+    position: absolute;
+    left: 0;
+    top: 0;
+    visibility: hidden;
+    white-space: pre;
+    pointer-events: none;
+  }
+
+  /* Tocar dos veces seguidas «un DJ» cambia dos veces; no hace zoom. */
+  .pagina,
+  #lista {
+    touch-action: manipulation;
+  }
+  #lista {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    min-width: 240px;
+    padding: 6px;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--lista-tinta);
+    outline: none;
+    box-shadow: 0 8px 40px rgb(0 0 0 / 0.24);
+  }
+  #lista li {
+    padding: 11px 14px;
+    border-radius: 3px;
+    font-size: 1.125rem;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  #lista .activo {
+    background: var(--lista-activo);
+  }
+  #lista [aria-selected='true'] {
+    font-weight: 700;
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 22px;
+    margin-top: 20px;
+  }
+  #enviar {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--accion-tinta);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.25s var(--ease);
+  }
+  @media (hover: hover) {
+    #enviar:hover {
+      transform: translateY(-2px);
+    }
+  }
+  #enviar:active {
+    transform: scale(0.98);
+  }
+  .enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 1rem;
+    text-decoration-line: underline; /* en largo: Safari no entiende «underline 1px» */
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+  }
+  .enlace:hover,
+  .enlace:hover > span {
+    text-decoration-thickness: 2px;
+  }
+  /* Safari no pasa el subrayado del botón a lo que lleva dentro. */
+  #copiar {
+    text-decoration: none;
+  }
+  #copiar > span {
+    text-decoration-line: underline; /* en largo: Safari no entiende «underline 1px» */
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+  #aviso {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 14px); /* por encima de la frase, sin taparla */
+    padding: 11px 15px;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--accion-tinta);
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  #aviso.visible {
+    opacity: 1;
+  }
+
+  .pagina footer {
+    align-self: end;
+    display: grid;
+    grid-template: 'redes idiomas' 'docs legal' / auto auto;
+    justify-content: end;
+    align-items: center;
+    gap: 6px 26px;
+    font-size: 1rem;
+  }
+  .idiomas {
+    grid-area: idiomas;
+    display: flex;
+    justify-self: end;
+    margin-right: -11px;
+  }
+  .idiomas a,
+  .redes a {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+    text-decoration: none;
+  }
+  .idiomas a:hover,
+  .idiomas [aria-current] {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  .redes {
+    grid-area: redes;
+    display: flex;
+    margin-left: -12px !important;
+  }
+  .docs {
+    grid-area: docs;
+    display: flex;
+    gap: 24px;
+  }
+  .legal {
+    grid-area: legal;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1180px) {
+    .legal span {
+      display: none;
+    }
+  }
+  @media (max-aspect-ratio: 8/10), (max-width: 860px) {
+    #patio img {
+      object-position: 50% 8%;
+    }
+    .pagina {
+      --aire: 20px;
+      grid-template: auto 1fr auto / minmax(0, 1fr);
+      gap: 16px;
+      padding-top: max(18px, env(safe-area-inset-top));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .pagina header {
+      display: block;
+    }
+    .pagina header p {
+      font-size: 0.9375rem;
+    }
+    .linea {
+      max-width: none;
+      font-size: clamp(1.6875rem, 4.4vw, 2.375rem);
+      line-height: 1.26;
+    }
+    .acciones {
+      margin-top: 16px;
+      gap: 6px 18px;
+    }
+    .pagina footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 0 16px;
+      font-size: 0.9375rem;
+    }
+    .pagina footer .enlace {
+      font-size: inherit;
+    }
+    .redes {
+      order: 1;
+      margin: 0 -10px 0 auto !important;
+    }
+    .redes a {
+      min-width: 38px;
+    }
+    .idiomas {
+      position: absolute;
+      top: max(6px, env(safe-area-inset-top) - 12px);
+      right: 9px;
+      margin: 0;
+    }
+    .idiomas a {
+      min-width: 40px;
+      font-size: 0.9375rem;
+    }
+    .docs {
+      gap: 16px;
+    }
+  }
+  @media (max-width: 350px) {
+    .linea {
+      font-size: 1.4375rem;
+    }
+  }
+  @media (max-width: 480px) {
+    #copiar .resto {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .pagina {
+      gap: 12px 24px;
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+    .linea {
+      font-size: 1.375rem;
+    }
+    .acciones {
+      margin-top: 8px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #patio picture + picture {
+      animation: none;
+    }
+    #enviar,
+    #aviso {
+      transition: none;
+    }
+  }
+</style>
