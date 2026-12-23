@@ -1,6 +1,17 @@
 /* Tokens y piezas comunes de las dos subwebs (/alco de noche y /dev de día). Las reglas van dentro de .ch
    (el marco de layouts/Channel.astro): la misma ruta compila también el vestíbulo y su CSS llega a todas. */
 :root {
+  /* Noche violeta y luces pastel de escenario en el humo. */
+  --night: #14111c;
+  --silver: #f5f2fa;
+  --dim: #cbc5d6;
+  --ink-dark: #1a1420;
+  --peach: #ffc4a3;
+  --lavender: #c9b6ff;
+  --beam: #d6cdff;
+  --beam-core: #fff6ee;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font: 'Hanken Grotesk Variable', 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
   --paper: var(--silver);
   --ink: var(--ink-dark);
   --day: #f4f2f7;
@@ -20,6 +31,19 @@
   --bar: 64px;
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
   --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+}
+body {
+  background: var(--night);
+  color: var(--silver);
+  font: 400 1.0625rem/1.5 var(--font);
+}
+:focus-visible {
+  outline: 2px solid var(--beam);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--beam);
+  color: var(--night);
 }
 /* El suelo y la tinta de cada canal: noche para ALCO (L), día para el ingeniero (R). */
 .ch[data-theme-ground='night'] {

@@ -1,5 +1,5 @@
 /* /work — «The split stage»: escenario fijo y columna de lectura. Paleta «Frost and slate». */
-/* Base.astro declara el esquema oscuro del vestíbulo; esta página es de día. */
+/* Base.astro declara el esquema oscuro de la portada; esta página es de día. */
 html:root {
   color-scheme: light;
 }
@@ -34,7 +34,6 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
-/* Base.astro pinta el cuerpo de noche para el vestíbulo: aquí manda el papel. */
 html body {
   margin: 0;
   background: var(--bg);
@@ -53,6 +52,10 @@ a {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+::selection {
+  background: #d6cdff;
+  color: #14111c;
 }
 .skip {
   position: absolute;

@@ -5,11 +5,11 @@ interface Copy {
   /** Nombre del idioma en ese idioma, para el selector. */
   name: string;
   ogLocale: string;
+  /** Lo que se ve en la imagen para compartir de la portada. */
+  ogAlt: string;
   title: Record<PageId, string>;
   description: Record<PageId, string>;
-  /** La línea de entrada de cada subweb; el vestíbulo no lleva frase. */
-  line: Record<SubwebId, string>;
-  /** Las dos puertas del vestíbulo, que llevan a cada subweb. */
+  /** El nombre corto de cada subweb, para el conmutador de la barra. */
   door: Record<SubwebId, { label: string; meta: string }>;
   /** Botón del PDF dentro de cada subweb. */
   doc: Record<DocId, { label: string; meta: (pages: number, size: string) => string }>;
@@ -122,8 +122,6 @@ interface Copy {
   copyLink: string;
   copied: string;
   language: string;
-  /** Nombre accesible del icono de correo del pie. */
-  writeMe: string;
   noCookies: string;
   privacy: string;
   privacyPath: string;
@@ -138,19 +136,16 @@ export const COPY: Record<Lang, Copy> = {
   es: {
     name: 'Español',
     ogLocale: 'es_ES',
+    ogAlt: 'Unas letras azules colgadas sobre una piscina de pintura roja. Su sombra dice DJ en un muro y DEV en el otro, el sol escribe Pol Alcoverro en el suelo y un muñeco de Pol saluda desde la pintura.',
     title: {
       home: 'Pol Alcoverro · DJ e ingeniero de software',
       alco: 'ALCO · DJ en Barcelona',
       dev: 'Pol Alcoverro · Ingeniero de software',
     },
     description: {
-      home: 'Pol Alcoverro: DJ con la marca ALCO e ingeniero de software en Barcelona.',
+      home: 'DJ como ALCO para bodas, clubs, fiestas mayores y eventos de marca, e ingeniero de software en Barcelona. Elige qué buscas y el mensaje sale ya escrito.',
       alco: 'ALCO, DJ open format en Barcelona para bodas, festes majors, club y eventos de empresa: servicios, fotos y fechas.',
       dev: 'Pol Alcoverro, ingeniero de software en Barcelona: proyectos, experiencia y CV.',
-    },
-    line: {
-      alco: 'DJ open format para bodas, festes majors, club y eventos de empresa.',
-      dev: 'Ingeniero de software en Barcelona, de la interfaz al pipeline de datos.',
     },
     door: {
       alco: { label: 'DJ', meta: 'Servicios, fotos y fechas' },
@@ -289,7 +284,6 @@ export const COPY: Record<Lang, Copy> = {
     copyLink: 'Copiar enlace',
     copied: 'Enlace copiado',
     language: 'Idioma',
-    writeMe: 'Escríbeme',
     noCookies: 'Sin cookies',
     privacy: 'Privacidad',
     privacyPath: '/privacidad',
@@ -297,6 +291,7 @@ export const COPY: Record<Lang, Copy> = {
       title: 'Privacidad',
       paragraphs: [
         'Esta web no usa cookies ni analítica, y no guarda tus datos.',
+        'Lo que escribes en la portada no sale de tu navegador hasta que tú envías el correo. Si mueves la vista inclinando el móvil, los datos del sensor se usan solo en ese momento y no salen del teléfono.',
         'Está alojada en Vercel, que trata datos técnicos de cada visita (como la IP) para servirla y protegerla, según su propia política de privacidad.',
         'Responsable: Pol Alcoverro, polalcoverros@gmail.com.',
       ],
@@ -311,19 +306,16 @@ export const COPY: Record<Lang, Copy> = {
   ca: {
     name: 'Català',
     ogLocale: 'ca_ES',
+    ogAlt: 'Unes lletres blaves penjades sobre una piscina de pintura vermella. La seva ombra diu DJ en un mur i DEV a l’altre, el sol escriu Pol Alcoverro a terra i un ninot de Pol saluda des de la pintura.',
     title: {
       home: 'Pol Alcoverro · DJ i enginyer de programari',
       alco: 'ALCO · DJ a Barcelona',
       dev: 'Pol Alcoverro · Enginyer de programari',
     },
     description: {
-      home: 'Pol Alcoverro: DJ amb la marca ALCO i enginyer de programari a Barcelona.',
+      home: 'DJ com a ALCO per a noces, clubs, festes majors i actes de marca, i enginyer de programari a Barcelona. Tria què busques i el missatge surt ja escrit.',
       alco: "ALCO, DJ open format a Barcelona per a casaments, festes majors, club i esdeveniments d'empresa: serveis, fotos i dates.",
       dev: 'Pol Alcoverro, enginyer de programari a Barcelona: projectes, experiència i CV.',
-    },
-    line: {
-      alco: "DJ open format per a casaments, festes majors, club i esdeveniments d'empresa.",
-      dev: 'Enginyer de programari a Barcelona, de la interfície al pipeline de dades.',
     },
     door: {
       alco: { label: 'DJ', meta: 'Serveis, fotos i dates' },
@@ -462,7 +454,6 @@ export const COPY: Record<Lang, Copy> = {
     copyLink: "Copia l'enllaç",
     copied: 'Enllaç copiat',
     language: 'Idioma',
-    writeMe: 'Escriu-me',
     noCookies: 'Sense galetes',
     privacy: 'Privacitat',
     privacyPath: '/ca/privacitat',
@@ -470,33 +461,31 @@ export const COPY: Record<Lang, Copy> = {
       title: 'Privacitat',
       paragraphs: [
         'Aquest web no fa servir galetes ni analítica, i no desa les teves dades.',
+        'El que escrius a la portada no surt del teu navegador fins que tu envies el correu. Si mous la vista inclinant el mòbil, les dades del sensor es fan servir només en aquell moment i no surten del telèfon.',
         "Està allotjat a Vercel, que tracta dades tècniques de cada visita (com la IP) per servir-lo i protegir-lo, segons la seva pròpia política de privacitat.",
         'Responsable: Pol Alcoverro, polalcoverros@gmail.com.',
       ],
-      back: "Torna a l'inici",
+      back: 'Torna a l’inici',
     },
     notFound: {
       title: 'Aquesta pàgina no existeix',
-      body: "Potser l'enllaç està mal escrit.",
-      back: "Ves a l'inici",
+      body: 'Potser l’enllaç està mal escrit.',
+      back: 'Ves a l’inici',
     },
   },
   en: {
     name: 'English',
     ogLocale: 'en_GB',
+    ogAlt: 'Blue letters hanging over a pool of red paint. Their shadow reads DJ on one wall and DEV on the other, the sun writes Pol Alcoverro on the floor and a plush doll of Pol waves from the paint.',
     title: {
       home: 'Pol Alcoverro · DJ and software engineer',
       alco: 'ALCO · DJ in Barcelona',
       dev: 'Pol Alcoverro · Software engineer',
     },
     description: {
-      home: 'Pol Alcoverro: DJ under the name ALCO and software engineer in Barcelona.',
+      home: 'DJ as ALCO for weddings, clubs, town parties and brand events, and software engineer in Barcelona. Pick what you need and your message is already written.',
       alco: 'ALCO, open format DJ in Barcelona for weddings, festes majors, clubs and corporate events: services, photos and dates.',
       dev: 'Pol Alcoverro, software engineer in Barcelona: projects, experience and CV.',
-    },
-    line: {
-      alco: 'Open format DJ for weddings, festes majors, clubs and corporate events.',
-      dev: 'Software engineer in Barcelona, from the interface to the data pipeline.',
     },
     door: {
       alco: { label: 'DJ', meta: 'Services, photos and dates' },
@@ -635,7 +624,6 @@ export const COPY: Record<Lang, Copy> = {
     copyLink: 'Copy link',
     copied: 'Link copied',
     language: 'Language',
-    writeMe: 'Email me',
     noCookies: 'No cookies',
     privacy: 'Privacy',
     privacyPath: '/en/privacy',
@@ -643,6 +631,7 @@ export const COPY: Record<Lang, Copy> = {
       title: 'Privacy',
       paragraphs: [
         'This site uses no cookies or analytics and does not store your data.',
+        'What you type on the home page does not leave your browser until you send the email. If you look around by tilting your phone, the sensor data is used only in that moment and never leaves the phone.',
         'It is hosted on Vercel, which processes technical data from each visit (such as your IP address) to serve and protect it, under its own privacy policy.',
         'Controller: Pol Alcoverro, polalcoverros@gmail.com.',
       ],

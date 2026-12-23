@@ -9,7 +9,7 @@
     "preview": "astro build && wrangler dev --port 8790 --ip 127.0.0.1",
     "preview:lan": "astro build && wrangler dev --port 8790 --ip 0.0.0.0",
     "og": "node scripts/og.mjs",
-    "test": "node scripts/test-worker.mjs",
+    "test": "node scripts/test-worker.mjs && node scripts/test-frase.mjs && node scripts/test-patio.mjs",
     "types": "wrangler types"
   },
   "devDependencies": {

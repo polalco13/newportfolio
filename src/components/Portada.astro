@@ -1,0 +1,818 @@
+---
+// La portada: una frase que se completa y sale como correo. Detrás, el patio: una imagen fija por elección y,
+// si el dispositivo puede, el mismo patio en 3D. La frase es HTML normal: funciona aunque el patio no llegue.
+import ArrowLeftRight from '@lucide/astro/icons/arrow-left-right';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import Copy from '@lucide/astro/icons/copy';
+import Mail from '@lucide/astro/icons/mail';
+import MoveDown from '@lucide/astro/icons/move-down';
+import Pause from '@lucide/astro/icons/pause';
+import Play from '@lucide/astro/icons/play';
+import Rotate3d from '@lucide/astro/icons/rotate-3d';
+import '../styles/archivo.css';
+import archivo from '../assets/fonts/archivo.woff2?url';
+import Base from '../layouts/Base.astro';
+import Brand from './Brand.astro';
+import { COPY, LINKS } from '../content/copy';
+import { docSize } from '../content/files';
+import { ATAJOS, FRASE, INICIO, enlaceCorreo, opcion } from '../content/frase';
+import { DOCS, LANGS, pagePath, type DocId, type Lang } from '../../shared/site';
+
+interface Props {
+  lang: Lang;
+  /** La ruta sin idioma (/) la sirve el middleware en el idioma del navegador. */
+  negotiated: boolean;
+}
+
+const { lang, negotiated } = Astro.props;
+const c = COPY[lang];
+const t = FRASE[lang];
+const o = opcion(t, INICIO);
+const alternates = [...LANGS.map((l) => ({ lang: l, href: pagePath('home', l) })), { lang: 'x-default', href: '/' }];
+const docs: DocId[] = ['alco', 'cv'];
+const sitio = new URL('/', Astro.site).href;
+
+// Un fotograma por elección, vista e idioma: los muros dicen lo mismo que la frase.
+const todas = import.meta.glob<string>('../assets/patio/*.webp', { eager: true, query: '?url', import: 'default' });
+const patio = Object.fromEntries(
+  Object.values(t.que).flat().map(({ id }) => [id, ['d', 'm'].map((v) => todas[`../assets/patio/${lang}-${id}-${v}.webp`]!)]),
+);
+const [ancha, alta] = patio[INICIO.que]!;
+---
+
+<Base
+  lang={lang}
+  title={c.title.home}
+  description={c.description.home}
+  canonical={negotiated ? '/' : pagePath('home', lang)}
+  alternates={alternates}
+  ogImage="/og/patio.jpg"
+  ogAlt={c.ogAlt}
+  ogLocale={c.ogLocale}
+  schema={[
+    { '@type': 'WebSite', '@id': `${sitio}#web`, name: 'polalco.com', alternateName: ['Pol Alcoverro', 'ALCO'], url: sitio, inLanguage: LANGS },
+    { '@type': 'ProfilePage', name: c.title.home, url: new URL(pagePath('home', lang), sitio).href, inLanguage: lang, isPartOf: { '@id': `${sitio}#web` }, mainEntity: { '@id': `${sitio}#pol` } },
+  ]}
+  font={archivo}
+  themeColor="#5b0e13"
+>
+  <div id="patio" aria-hidden="true">
+    <picture>
+      <source media="(max-aspect-ratio: 8/10)" srcset={alta} width="780" height="1688" />
+      <img src={ancha} width="1800" height="1125" alt="" fetchpriority="high" />
+    </picture>
+  </div>
+
+  <div class="pagina">
+    <span id="pista" aria-hidden="true"><MoveDown size={20} stroke-width={1.5} />{t.pista}</span>
+    <header>
+      <h1 translate="no">Pol Alcoverro</h1>
+      <p>{t.rol}</p>
+      <button type="button" id="mover" aria-label={t.mover} title={t.mover} hidden><Rotate3d size={20} stroke-width={1.5} aria-hidden="true" /></button>
+      <button type="button" id="pausa" aria-label={t.pausar} title={t.pausar}
+        ><Pause size={20} stroke-width={1.5} aria-hidden="true" /><Play size={20} stroke-width={1.5} aria-hidden="true" /></button
+      >
+    </header>
+
+    <main>
+      <form id="frase" aria-label={t.enviar}>
+        <p class="linea">
+          {t.busco}{' '}
+          <button type="button" class="elige" id="quien" disabled aria-label={`${t.quien.dj.texto}. ${t.cambiar} ${t.quien.ing.texto}`}
+            ><span>{t.quien.dj.texto}</span><ArrowLeftRight size={20} stroke-width={1.5} aria-hidden="true" /></button
+          >{' '}<span id="nexo">{o.nexo}</span>{' '}
+          <button type="button" class="elige" id="que" disabled aria-haspopup="listbox" aria-expanded="false" aria-label={`${t.lista}: ${o.texto}`}
+            ><span>{o.texto}</span><ChevronDown size={20} stroke-width={1.5} aria-hidden="true" /></button
+          >{' '}<input
+            id="detalle"
+            type="text"
+            maxlength="160"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="done"
+            aria-label={t.cuando}
+            placeholder={t.hueco}
+            style={`width: ${(t.hueco.length * 0.5).toFixed(1)}em` /* aproximado: el guion lo ajusta en cuanto llega */}
+          /><span id="medida" aria-hidden="true"></span>
+        </p>
+        <div class="acciones">
+          <a id="enviar" href={enlaceCorreo(t, INICIO, LINKS.email)}><Mail size={20} stroke-width={1.5} aria-hidden="true" />{t.enviar}</a>
+          <button type="button" id="copiar" class="enlace"
+            ><Copy size={20} stroke-width={1.5} aria-hidden="true" /><span>{t.copiar[0]}<span class="resto">{t.copiar[1]}</span></span></button
+          >
+          <p id="aviso" role="status"></p>
+        </div>
+        <p id="dicho" role="status"></p>
+      </form>
+      <ul id="lista" role="listbox" aria-label={t.lista} hidden></ul>
+    </main>
+
+    <footer>
+      <nav class="idiomas" aria-label={c.language}>
+        {
+          LANGS.map((l) => (
+            <a href={pagePath('home', l)} hreflang={l} lang={l} aria-label={`${l.toUpperCase()}, ${COPY[l].name}`} title={COPY[l].name} aria-current={l === lang ? 'true' : undefined}>
+              {l.toUpperCase()}
+            </a>
+          ))
+        }
+      </nav>
+      <ul class="redes" role="list">
+        <li><a href={LINKS.instagram} aria-label="Instagram" title="Instagram"><Brand name="instagram" /></a></li>
+        <li><a href={LINKS.linkedin} aria-label="LinkedIn" title="LinkedIn"><Brand name="linkedin" /></a></li>
+        <li><a href={LINKS.github} aria-label="GitHub" title="GitHub"><Brand name="github" /></a></li>
+      </ul>
+      <p class="docs">
+        {
+          docs.map((d) => (
+            <a class="enlace" href={`${DOCS[d].path}?src=home`} download={DOCS[d].filename} type="application/pdf" hreflang="en" title={c.doc[d].meta(DOCS[d].pages, docSize(d, lang))}>
+              {c.doc[d].label}
+            </a>
+          ))
+        }
+      </p>
+      <p class="legal"><span>{c.noCookies} · </span><a class="enlace" href={c.privacyPath}>{c.privacy}</a></p>
+    </footer>
+  </div>
+
+  <script type="application/json" id="frase-datos" set:html={JSON.stringify({ t, correo: LINKS.email, patio, atajos: ATAJOS })} />
+  <script is:inline>
+    // Sin JavaScript no son botones: solo texto de la frase.
+    document.querySelectorAll('.elige').forEach(function (b) { b.disabled = false; });
+    // Enlace directo (?para=boda): se pone antes del primer pintado, para que no se vea cambiar. Lo demás lo hace scripts/frase.ts.
+    (function () {
+      try {
+        var para = (new URLSearchParams(location.search).get('para') || '').trim().toLowerCase();
+        var d = JSON.parse(document.getElementById('frase-datos').textContent);
+        var id = Object.prototype.hasOwnProperty.call(d.atajos, para) && d.atajos[para];
+        if (!id) return;
+        var quien = d.t.que.dj.some(function (o) { return o.id === id; }) ? 'dj' : 'ing';
+        var o = d.t.que[quien].find(function (o) { return o.id === id; });
+        document.documentElement.dataset.quien = quien;
+        document.documentElement.dataset.que = id;
+        document.querySelector('#patio source').srcset = d.patio[id][1];
+        document.querySelector('#patio img').src = d.patio[id][0];
+        document.querySelector('#quien span').textContent = d.t.quien[quien].texto;
+        document.getElementById('nexo').textContent = o.nexo;
+        document.querySelector('#que span').textContent = o.texto;
+        document.getElementById('que').setAttribute('aria-label', d.t.lista + ': ' + o.texto);
+      } catch (e) {}
+    })();
+  </script>
+  <noscript><style>#copiar, #detalle, .elige svg { display: none !important; } .elige { border-color: transparent !important; cursor: text !important; }</style></noscript>
+</Base>
+
+<script>
+  import '../scripts/frase';
+  import '../scripts/patio';
+</script>
+
+<style is:global>
+  /* Registrado para que el fondo de la frase cambie a la vez que la pintura, y no de golpe. */
+  @property --fondo {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #4a0d10;
+  }
+  html {
+    --fondo: #4a0d10;
+    --accion-tinta: #4a0d14;
+    --lista-tinta: #2b0a0e;
+    --lista-activo: #ffd9cc;
+    --pintura: #ffb8a3;
+    background: var(--fondo);
+    transition: --fondo 0.6s ease;
+  }
+  html[data-patio='vivo'] {
+    transition: --fondo 1s ease 0.5s; /* lo que tardan las letras en hundirse */
+  }
+  html[data-quien='ing'] {
+    --fondo: #04282e;
+    --accion-tinta: #06302f;
+    --lista-tinta: #062524;
+    --lista-activo: #c9ece6;
+    --pintura: #9fe0d5;
+  }
+  body {
+    background: none;
+    color: #fff;
+    font: 500 1.0625rem/1.4 Archivo, 'Archivo reserva', 'Helvetica Neue', Arial, sans-serif;
+    overscroll-behavior: none;
+  }
+  ::selection {
+    background: #fff;
+    color: var(--accion-tinta);
+  }
+  :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+
+  #patio {
+    position: fixed;
+    inset: 0;
+    background: var(--fondo);
+  }
+  #patio picture {
+    position: absolute;
+    inset: 0;
+  }
+  #patio img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 60%;
+  }
+  #patio picture + picture {
+    animation: tinte 0.5s ease both;
+  }
+  @keyframes tinte {
+    from {
+      opacity: 0;
+    }
+  }
+  /* El patio en 3D aparece encima de la imagen con el mismo encuadre: el relevo no se nota. */
+  #lienzo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: grab;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #lienzo.agarrado {
+    cursor: grabbing;
+  }
+  /* La etiqueta que acompaña a las letras mientras enseñan el gesto. */
+  #pista {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 9px 14px 9px 10px;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--accion-tinta);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.35s, visibility 0s 0.35s;
+  }
+  #pista.visible {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.35s;
+  }
+  :root:has(#lista:not([hidden])) #pista {
+    opacity: 0;
+    visibility: hidden;
+  }
+  #pista.lado::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: 26px;
+    height: 1px;
+    background: #fff;
+  }
+  [data-patio='vivo'] #lienzo {
+    opacity: 1;
+    transition: opacity 0.5s linear;
+  }
+  /* Los huecos de la página dejan pasar la mano hasta el patio; todo lo que hay dentro de cada zona se toca. */
+  .pagina,
+  .pagina :is(header, main) {
+    pointer-events: none;
+  }
+  .pagina :is(header, main) > *,
+  .pagina footer {
+    pointer-events: auto;
+  }
+
+  .pagina {
+    --aire: 40px;
+    position: relative;
+    isolation: isolate; /* los degradados van con z-index -1: por encima del patio y por debajo del texto */
+    min-height: 100svh;
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) auto;
+    gap: 24px 48px;
+    overflow: clip;
+    padding: 26px max(var(--aire), env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(var(--aire), env(safe-area-inset-left));
+  }
+  .pagina p,
+  .pagina ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pagina header {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+  }
+  .pagina h1 {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    line-height: 1.2;
+    view-transition-name: nombre;
+  }
+  .pagina main {
+    position: relative;
+    align-self: end;
+    min-width: 0;
+  }
+  /* El patio se oscurece justo desde la frase hacia abajo, y un poco tras el nombre, mida lo que mida la pantalla. */
+  .pagina main::before,
+  .pagina::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .pagina main::before {
+    inset: -120px -100vw -100vh;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--fondo) 74%, transparent) 130px, var(--fondo) 440px);
+  }
+  .pagina::before {
+    inset: 0 0 auto;
+    height: 110px;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--fondo) 62%, transparent) 45%, transparent);
+  }
+  #nexo {
+    white-space: nowrap;
+  }
+
+  .linea {
+    position: relative;
+    max-width: 23em;
+    font-size: clamp(1.875rem, 2.9vw, 2.875rem);
+    font-weight: 650;
+    line-height: 1.24;
+    text-wrap: balance;
+  }
+  .elige,
+  #detalle {
+    appearance: none;
+    margin: 0;
+    padding: 0 0 0.02em;
+    border: 0;
+    border-bottom: 0.07em solid;
+    border-radius: 0;
+    background: none;
+    line-height: inherit;
+  }
+  /* Al pasar por encima, la pintura sube desde la línea. */
+  .elige {
+    margin-inline: -0.08em;
+    padding-inline: 0.08em;
+    border-bottom-color: #fff;
+    background: linear-gradient(#fff, #fff) 0 100% / 100% 0 no-repeat border-box;
+    transition: background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s;
+    max-width: 100%;
+    text-align: left;
+    cursor: pointer;
+  }
+  .elige svg {
+    width: 0.62em;
+    height: 0.62em;
+    margin-left: 0.14em;
+    vertical-align: -0.02em;
+  }
+  #detalle {
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+  #detalle::placeholder {
+    color: inherit;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+  /* El hueco recibe este aspecto también con el dedo: un fondo suave y la línea más gruesa, en vez del recuadro. */
+  #detalle:focus-visible {
+    outline: 2px solid transparent; /* se ve con los colores forzados del sistema */
+    box-shadow: 0 0.05em #fff; /* más línea sin mover el texto */
+    background: rgb(255 255 255 / 0.14);
+  }
+  #dicho {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #medida {
+    position: absolute;
+    left: 0;
+    top: 0;
+    visibility: hidden;
+    white-space: pre;
+    pointer-events: none;
+  }
+  #medida.vacia {
+    font-weight: 400;
+  }
+
+  /* Tocar dos veces seguidas «un DJ» cambia dos veces; no hace zoom. */
+  .pagina,
+  #lista {
+    touch-action: manipulation;
+  }
+  #pausa,
+  #mover {
+    position: absolute;
+    top: 15px;
+    right: calc(max(var(--aire), env(safe-area-inset-right)) - 12px);
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .pagina svg {
+    flex: none;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #mover {
+    margin-right: 44px;
+  }
+  [data-patio='vivo'] :is(#pausa, #mover:not([hidden])) {
+    display: grid;
+  }
+  #pausa svg {
+    grid-area: 1 / 1;
+    fill: currentColor;
+  }
+  #pausa:not(.parado) svg:last-child,
+  #pausa.parado svg:first-child {
+    visibility: hidden;
+  }
+  #lista {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    min-width: 240px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+    padding: 6px;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--lista-tinta);
+    box-shadow: 0 8px 40px rgb(0 0 0 / 0.24);
+  }
+  #lista li {
+    padding: 11px 14px;
+    border-radius: 3px;
+    font-size: 1.125rem;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  #lista .activo {
+    background: var(--lista-activo);
+  }
+  #lista li:focus-visible {
+    outline: 2px solid var(--lista-tinta);
+    outline-offset: -2px;
+  }
+  #lista.puntero li:focus-visible {
+    outline: none;
+  }
+  #lista [aria-selected='true'] {
+    font-weight: 700;
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 22px;
+    margin-top: 20px;
+  }
+  #enviar {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid transparent; /* el borde del botón con los colores forzados del sistema */
+    border-radius: 4px;
+    background: linear-gradient(var(--pintura), var(--pintura)) 0 100% / 100% 0 no-repeat border-box #fff;
+    color: var(--accion-tinta);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    .elige:hover {
+      background-size: 100% 100%;
+      color: var(--accion-tinta);
+    }
+    #enviar:hover {
+      transform: translateY(-2px);
+      background-size: 100% 100%;
+    }
+    .enlace:hover {
+      background-size: 100% 26px;
+      color: var(--accion-tinta);
+    }
+    :is(#pausa, #mover, .redes a):hover svg {
+      transform: translateY(-2px);
+    }
+  }
+  #enviar:active {
+    transform: scale(0.98);
+  }
+  .enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-inline: -4px;
+    padding: 0 4px;
+    border: 0;
+    background: linear-gradient(#fff, #fff) 0 calc(100% - 9px) / 100% 0 no-repeat; /* la misma pintura que en la frase */
+    font-size: 1rem;
+    text-decoration-line: underline; /* en largo: Safari no entiende «underline 1px» */
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s;
+    cursor: pointer;
+  }
+  /* Safari no pasa el subrayado del botón a lo que lleva dentro. */
+  #copiar {
+    text-decoration: none;
+  }
+  #copiar > span {
+    text-decoration-line: underline; /* en largo: Safari no entiende «underline 1px» */
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+  #aviso {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 14px); /* por encima de la frase, sin taparla */
+    padding: 11px 15px;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--accion-tinta);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .acciones > #aviso:not(.visible) {
+    pointer-events: none;
+  }
+  #aviso.visible {
+    opacity: 1;
+    -webkit-user-select: text;
+    user-select: text; /* si no se ha podido copiar, la dirección se copia de aquí */
+  }
+
+  .pagina footer {
+    align-self: end;
+    display: grid;
+    grid-template: 'redes idiomas' 'docs legal' / auto auto;
+    justify-content: end;
+    align-items: center;
+    gap: 6px 26px;
+    font-size: 1rem;
+  }
+  .idiomas {
+    grid-area: idiomas;
+    display: flex;
+    justify-self: end;
+    margin-right: -11px;
+  }
+  .idiomas a,
+  .redes a {
+    display: grid;
+    place-items: center;
+    min-width: max(44px, 2.6em);
+    height: 44px;
+    text-decoration: none;
+  }
+  .idiomas a:hover,
+  .idiomas [aria-current] {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  .redes {
+    grid-area: redes;
+    display: flex;
+    margin-left: -12px !important;
+  }
+  .docs {
+    grid-area: docs;
+    display: flex;
+    gap: 24px;
+  }
+  .legal {
+    grid-area: legal;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1180px) {
+    .legal span {
+      display: none;
+    }
+  }
+  @media (max-aspect-ratio: 8/10), (max-width: 860px) {
+    #patio img {
+      object-position: 50% 8%;
+    }
+    .pagina {
+      --aire: 20px;
+      grid-template: auto 1fr auto / minmax(0, 1fr);
+      gap: 16px;
+      padding-top: max(18px, env(safe-area-inset-top));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .pagina header {
+      display: block;
+    }
+    .pagina header p {
+      font-size: 0.9375rem;
+    }
+    .linea {
+      max-width: none;
+      font-size: clamp(1.6875rem, 4.4vw, 2.375rem);
+      line-height: 1.26;
+    }
+    .acciones {
+      margin-top: 16px;
+      gap: 6px 18px;
+    }
+    .pagina footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 0 16px;
+      font-size: 0.9375rem;
+    }
+    .pagina footer .enlace {
+      font-size: inherit;
+    }
+    .redes {
+      order: 1;
+      margin: 0 -10px 0 auto !important;
+    }
+    .redes a {
+      min-width: 38px;
+    }
+    .idiomas {
+      position: absolute;
+      top: max(6px, env(safe-area-inset-top) - 12px);
+      right: 9px;
+      margin: 0;
+    }
+    .idiomas a {
+      min-width: 40px;
+      font-size: 0.9375rem;
+    }
+    #pausa,
+    #mover {
+      top: max(6px, env(safe-area-inset-top) - 12px);
+      right: 129px;
+    }
+    .docs {
+      gap: 16px;
+    }
+    /* En vertical los cables pasan por detrás del nombre. */
+    .pagina::before {
+      height: 150px;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--fondo) 84%, transparent) 40%, transparent);
+    }
+  }
+  /* En las pantallas más estrechas no caben el nombre y los dos botones. */
+  @media (max-width: 374px) {
+    [data-patio='vivo'] #mover:not([hidden]) {
+      display: none;
+    }
+  }
+  @media (max-width: 350px) {
+    .linea {
+      font-size: 1.4375rem;
+    }
+    .pagina h1 {
+      font-size: 1.0625rem;
+    }
+    .idiomas a {
+      min-width: 34px;
+    }
+    .pagina header p {
+      margin-top: 6px;
+    }
+    #pausa {
+      right: 112px;
+    }
+  }
+  @media (max-width: 480px) {
+    #copiar .resto {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .pagina {
+      gap: 12px 24px;
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+    .linea {
+      font-size: 1.375rem;
+    }
+    .acciones {
+      margin-top: 8px;
+    }
+  }
+  /* Tan poco alto (página muy ampliada) que el aviso taparía el nombre: va debajo de los botones. */
+  @media (max-height: 340px) {
+    #aviso.visible {
+      position: static;
+      flex-basis: 100%;
+    }
+  }
+  /* En em, para que cuente la letra que cada persona tenga puesta: con ella al doble en un móvil, nada cabe al lado del nombre. */
+  @media (max-width: 19.5em) {
+    .pagina .idiomas {
+      position: static;
+      flex-basis: 100%;
+      margin-left: -12px;
+    }
+    .pagina :is(#pausa, #mover) {
+      position: static;
+      margin: 0 0 0 -12px;
+    }
+    [data-patio='vivo'] :is(#pausa, #mover:not([hidden])) {
+      display: inline-grid;
+    }
+    #aviso.visible {
+      position: static;
+      flex-basis: 100%;
+    }
+  }
+  /* Con los colores del sistema no hay degradados: lo que lleva icono necesita su propio fondo. */
+  @media (forced-colors: active) {
+    .pagina :is(#pausa, #mover, #copiar, .idiomas a, .redes a) {
+      background: Canvas;
+    }
+    .elige,
+    #detalle {
+      background: Canvas;
+    }
+    #enviar {
+      background-image: none;
+    }
+    #lista .activo {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      transition: none;
+    }
+    #patio picture + picture {
+      animation: none;
+    }
+    .elige,
+    .enlace,
+    #enviar,
+    #aviso,
+    .pagina svg {
+      transition: none;
+    }
+  }
+</style>

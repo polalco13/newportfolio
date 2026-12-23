@@ -1,19 +1,19 @@
-// Genera las imágenes para compartir (1200×630) con Chrome sin interfaz: la del vestíbulo (og.html) y,
-// por idioma, las de /alco y /dev (og-sub.html), y la de /work (og-work.html).
+// Genera las imágenes para compartir (1200×630) con Chrome sin interfaz: por idioma,
+// las de /alco y /dev (og-sub.html), y la de /work (og-work.html). La de la portada (patio.jpg) es una
+// captura del patio en 3D y no sale de aquí.
 // CHROME=/ruta/al/binario si Chrome no está en la ruta de macOS.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const template = new URL('./og.html', import.meta.url).href;
 const sub = new URL('./og-sub.html', import.meta.url).href;
 const outDir = new URL('../public/og/', import.meta.url);
 mkdirSync(outDir, { recursive: true });
 
-// [nombre, plantilla, formato]: las que llevan foto o humo salen en JPEG (un PNG pesa ~640 KB y WhatsApp
+// [nombre, plantilla, formato]: las que llevan foto salen en JPEG (un PNG pesa ~640 KB y WhatsApp
 // descarta las imágenes grandes); las de /dev son tinta plana y en PNG pesan 60 KB.
-const shots = [['home', `${template}?v=home`, 'jpg']];
+const shots = [];
 for (const page of ['alco', 'dev']) for (const lang of ['es', 'ca', 'en']) shots.push([`${page}-${lang}`, `${sub}?page=${page}&lang=${lang}`, page === 'alco' ? 'jpg' : 'png']);
 // /work: mismo reparto que su portada, con las piezas del escenario 3D (og-work-stage.png).
 shots.push(['work', new URL('./og-work.html', import.meta.url).href, 'png']);

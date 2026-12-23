@@ -1,6 +1,8 @@
 ---
 // Marco de las subwebs a partir de la F2: metadatos, tokens comunes y entradas. Cada subweb pone su
 // propia cabecera y su pie. `theme` decide el fondo: noche para ALCO (canal L), día para el ingeniero (R).
+import '@fontsource-variable/hanken-grotesk';
+import hanken from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 import '../styles/subweb.css';
 import Base from './Base.astro';
 import { COPY } from '../content/copy';
@@ -57,6 +59,7 @@ const schema =
   ogLocale={t.ogLocale}
   schema={schema}
   theme={theme}
+  font={hanken}
 >
   <script is:inline>document.documentElement.classList.add('js');</script>
   <div class="ch" data-theme-ground={theme} data-channel={page === 'alco' ? 'L' : 'R'}>

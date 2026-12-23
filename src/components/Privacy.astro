@@ -1,7 +1,9 @@
 ---
-import Base from '../layouts/Base.astro';
-import { COPY } from '../content/copy';
+import Texto from '../layouts/Texto.astro';
+import { COPY, LINKS } from '../content/copy';
 import { LANGS, type Lang } from '../../shared/site';
+
+const fotos = import.meta.glob<string>('../assets/patio/*-boda-m.webp', { eager: true, query: '?url', import: 'default' });
 
 interface Props {
   lang: Lang;
@@ -12,37 +14,46 @@ const t = COPY[lang];
 const alternates = LANGS.map((l) => ({ lang: l, href: COPY[l].privacyPath }));
 ---
 
-<Base
+<Texto
   lang={lang}
   title={`${t.privacyPage.title} · polalco.com`}
   description={t.privacyPage.paragraphs[0]}
   canonical={t.privacyPath}
   alternates={alternates}
-  ogImage="/og/home.jpg"
+  ogImage="/og/patio.jpg"
+  ogAlt={t.ogAlt}
   ogLocale={t.ogLocale}
 >
-  <main class="doc">
-    <h1>{t.privacyPage.title}</h1>
-    {t.privacyPage.paragraphs.map((p) => <p>{p}</p>)}
-    <p><a href={`/${lang}`}>{t.privacyPage.back}</a></p>
-  </main>
-</Base>
+  <img slot="patio" class="patio" src={fotos[`../assets/patio/${lang}-boda-m.webp`]} width="780" height="1688" alt="" loading="lazy" />
+  <h1>{t.privacyPage.title}</h1>
+  {t.privacyPage.paragraphs.map((p) => {
+    const [antes, despues] = p.split(LINKS.email);
+    return <p>{antes}{despues !== undefined && <Fragment><a href={`mailto:${LINKS.email}`}>{LINKS.email}</a>{despues}</Fragment>}</p>;
+  })}
+  <p><a href={`/${lang}`}>{t.privacyPage.back}</a></p>
+</Texto>
 
 <style>
-  .doc {
-    max-width: 60ch;
-    margin: 0 auto;
-    padding: max(48px, 10vh) max(24px, env(safe-area-inset-right)) 64px max(24px, env(safe-area-inset-left));
+  /* Donde hay sitio, el patio de la portada asoma a la derecha. */
+  .patio {
+    display: none;
   }
-  h1 {
-    margin: 0 0 24px;
-    font-size: 2rem;
-    font-weight: 500;
+  :global(main) {
+    max-width: 36em;
+    padding: max(32px, 9vh) 0 32px;
   }
-  p {
-    line-height: 1.6;
-  }
-  a {
-    color: var(--beam);
+  @media (min-width: 1000px) {
+    .patio {
+      display: block;
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: 36vw;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 22%;
+    }
+    :global(main) {
+      max-width: min(36em, 64vw - 100px);
+    }
   }
 </style>
