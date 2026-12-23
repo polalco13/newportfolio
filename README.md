@@ -1,5 +1,7 @@
 # polalco.com
 
+[![CI](https://github.com/polalco13/newportfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/polalco13/newportfolio/actions/workflows/ci.yml)
+
 My personal site, one page with two channels. The landing page draws the ALCO logo as a two-channel signal with two doors: the left channel is ALCO, the DJ, and the right one is Pol, the engineer. Each door downloads its PDF directly, the DJ portfolio or the CV.
 
 **Live:** [polalco.com](https://www.polalco.com)
