@@ -58,13 +58,13 @@ const [ancha, alta] = patio[INICIO.que]!;
 >
   <div id="patio" aria-hidden="true">
     <picture>
-      <source media="(max-aspect-ratio: 8/10)" srcset={alta} />
-      <img src={ancha} alt="" fetchpriority="high" />
+      <source media="(max-aspect-ratio: 8/10)" srcset={alta} width="780" height="1688" />
+      <img src={ancha} width="1800" height="1125" alt="" fetchpriority="high" />
     </picture>
-    <p id="pista"><MoveDown size={20} stroke-width={1.5} />{t.pista}</p>
   </div>
 
   <div class="pagina">
+    <span id="pista" aria-hidden="true"><MoveDown size={20} stroke-width={1.5} />{t.pista}</span>
     <header>
       <h1 translate="no">Pol Alcoverro</h1>
       <p>{t.rol}</p>
@@ -78,20 +78,22 @@ const [ancha, alta] = patio[INICIO.que]!;
       <form id="frase" aria-label={t.enviar}>
         <p class="linea">
           {t.busco}{' '}
-          <button type="button" class="elige" id="quien" aria-label={`${t.busco} ${t.quien.dj.texto}. ${t.cambiar} ${t.quien.ing.texto}`}
+          <button type="button" class="elige" id="quien" disabled aria-label={`${t.quien.dj.texto}. ${t.cambiar} ${t.quien.ing.texto}`}
             ><span>{t.quien.dj.texto}</span><ArrowLeftRight size={20} stroke-width={1.5} aria-hidden="true" /></button
           >{' '}<span id="nexo">{o.nexo}</span>{' '}
-          <button type="button" class="elige" id="que" aria-haspopup="listbox" aria-expanded="false" aria-label={`${t.lista}: ${o.texto}`}
+          <button type="button" class="elige" id="que" disabled aria-haspopup="listbox" aria-expanded="false" aria-label={`${t.lista}: ${o.texto}`}
             ><span>{o.texto}</span><ChevronDown size={20} stroke-width={1.5} aria-hidden="true" /></button
           >{' '}<input
             id="detalle"
             type="text"
-            maxlength="60"
+            maxlength="160"
             autocomplete="off"
             autocapitalize="none"
+            spellcheck="false"
             enterkeyhint="done"
             aria-label={t.cuando}
-            placeholder={t.ejemplo.dj}
+            placeholder={t.hueco}
+            style={`width: ${(t.hueco.length * 0.5).toFixed(1)}em` /* aproximado: el guion lo ajusta en cuanto llega */}
           /><span id="medida" aria-hidden="true"></span>
         </p>
         <div class="acciones">
@@ -110,7 +112,7 @@ const [ancha, alta] = patio[INICIO.que]!;
       <nav class="idiomas" aria-label={c.language}>
         {
           LANGS.map((l) => (
-            <a href={pagePath('home', l)} hreflang={l} lang={l} aria-label={COPY[l].name} title={COPY[l].name} aria-current={l === lang ? 'true' : undefined}>
+            <a href={pagePath('home', l)} hreflang={l} lang={l} aria-label={`${l.toUpperCase()}, ${COPY[l].name}`} title={COPY[l].name} aria-current={l === lang ? 'true' : undefined}>
               {l.toUpperCase()}
             </a>
           ))
@@ -136,6 +138,8 @@ const [ancha, alta] = patio[INICIO.que]!;
 
   <script type="application/json" id="frase-datos" set:html={JSON.stringify({ t, correo: LINKS.email, patio, atajos: ATAJOS })} />
   <script is:inline>
+    // Sin JavaScript no son botones: solo texto de la frase.
+    document.querySelectorAll('.elige').forEach(function (b) { b.disabled = false; });
     // Enlace directo (?para=boda): se pone antes del primer pintado, para que no se vea cambiar. Lo demás lo hace scripts/frase.ts.
     (function () {
       try {
@@ -153,11 +157,10 @@ const [ancha, alta] = patio[INICIO.que]!;
         document.getElementById('nexo').textContent = o.nexo;
         document.querySelector('#que span').textContent = o.texto;
         document.getElementById('que').setAttribute('aria-label', d.t.lista + ': ' + o.texto);
-        document.getElementById('detalle').placeholder = d.t.ejemplo[quien];
       } catch (e) {}
     })();
   </script>
-  <noscript><style>#copiar, #detalle, .elige svg { display: none !important; } .elige { border-color: transparent !important; pointer-events: none; }</style></noscript>
+  <noscript><style>#copiar, #detalle, .elige svg { display: none !important; } .elige { border-color: transparent !important; cursor: text !important; }</style></noscript>
 </Base>
 
 <script>
@@ -177,6 +180,7 @@ const [ancha, alta] = patio[INICIO.que]!;
     --accion-tinta: #4a0d14;
     --lista-tinta: #2b0a0e;
     --lista-activo: #ffd9cc;
+    --pintura: #ffb8a3;
     background: var(--fondo);
     transition: --fondo 0.6s ease;
   }
@@ -188,12 +192,17 @@ const [ancha, alta] = patio[INICIO.que]!;
     --accion-tinta: #06302f;
     --lista-tinta: #062524;
     --lista-activo: #c9ece6;
+    --pintura: #9fe0d5;
   }
   body {
     background: none;
     color: #fff;
-    font: 500 1.0625rem/1.4 Archivo, 'Helvetica Neue', Arial, sans-serif;
+    font: 500 1.0625rem/1.4 Archivo, 'Archivo reserva', 'Helvetica Neue', Arial, sans-serif;
     overscroll-behavior: none;
+  }
+  ::selection {
+    background: #fff;
+    color: var(--accion-tinta);
   }
   :focus-visible {
     outline: 3px solid #fff;
@@ -243,10 +252,9 @@ const [ancha, alta] = patio[INICIO.que]!;
   #lienzo.agarrado {
     cursor: grabbing;
   }
-  /* La etiqueta que cuelga de las letras mientras enseñan el gesto. */
+  /* La etiqueta que acompaña a las letras mientras enseñan el gesto. */
   #pista {
     position: absolute;
-    z-index: 1;
     left: 0;
     top: 0;
     display: flex;
@@ -274,13 +282,13 @@ const [ancha, alta] = patio[INICIO.que]!;
     opacity: 0;
     visibility: hidden;
   }
-  #pista::before {
+  #pista.lado::before {
     content: '';
     position: absolute;
-    left: 50%;
-    bottom: 100%;
-    width: 1px;
-    height: 26px;
+    right: 100%;
+    top: 50%;
+    width: 26px;
+    height: 1px;
     background: #fff;
   }
   [data-patio='vivo'] #lienzo {
@@ -327,6 +335,7 @@ const [ancha, alta] = patio[INICIO.que]!;
     font-weight: 750;
     font-stretch: 112%;
     line-height: 1.2;
+    view-transition-name: nombre;
   }
   .pagina main {
     position: relative;
@@ -373,10 +382,15 @@ const [ancha, alta] = patio[INICIO.que]!;
     background: none;
     line-height: inherit;
   }
+  /* Al pasar por encima, la pintura sube desde la línea. */
   .elige {
+    margin-inline: -0.08em;
+    padding-inline: 0.08em;
+    border-bottom-color: #fff;
+    background: linear-gradient(#fff, #fff) 0 100% / 100% 0 no-repeat border-box;
+    transition: background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s;
     max-width: 100%;
     text-align: left;
-    white-space: nowrap;
     cursor: pointer;
   }
   .elige svg {
@@ -391,12 +405,13 @@ const [ancha, alta] = patio[INICIO.que]!;
   }
   #detalle::placeholder {
     color: inherit;
-    opacity: 0.72;
+    font-weight: 400;
+    opacity: 0.8;
   }
   /* El hueco recibe este aspecto también con el dedo: un fondo suave y la línea más gruesa, en vez del recuadro. */
   #detalle:focus-visible {
     outline: 2px solid transparent; /* se ve con los colores forzados del sistema */
-    border-bottom-width: 0.12em;
+    box-shadow: 0 0.05em #fff; /* más línea sin mover el texto */
     background: rgb(255 255 255 / 0.14);
   }
   #dicho {
@@ -414,6 +429,9 @@ const [ancha, alta] = patio[INICIO.que]!;
     visibility: hidden;
     white-space: pre;
     pointer-events: none;
+  }
+  #medida.vacia {
+    font-weight: 400;
   }
 
   /* Tocar dos veces seguidas «un DJ» cambia dos veces; no hace zoom. */
@@ -437,6 +455,7 @@ const [ancha, alta] = patio[INICIO.que]!;
   }
   .pagina svg {
     flex: none;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   }
   #mover {
     margin-right: 44px;
@@ -446,6 +465,7 @@ const [ancha, alta] = patio[INICIO.que]!;
   }
   #pausa svg {
     grid-area: 1 / 1;
+    fill: currentColor;
   }
   #pausa:not(.parado) svg:last-child,
   #pausa.parado svg:first-child {
@@ -502,14 +522,26 @@ const [ancha, alta] = patio[INICIO.que]!;
     padding: 0 20px;
     border: 1px solid transparent; /* el borde del botón con los colores forzados del sistema */
     border-radius: 4px;
-    background: #fff;
+    background: linear-gradient(var(--pintura), var(--pintura)) 0 100% / 100% 0 no-repeat border-box #fff;
     color: var(--accion-tinta);
     font-weight: 600;
     text-decoration: none;
-    transition: transform 0.25s var(--ease);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (hover: hover) {
+    .elige:hover {
+      background-size: 100% 100%;
+      color: var(--accion-tinta);
+    }
     #enviar:hover {
+      transform: translateY(-2px);
+      background-size: 100% 100%;
+    }
+    .enlace:hover {
+      background-size: 100% 26px;
+      color: var(--accion-tinta);
+    }
+    :is(#pausa, #mover, .redes a):hover svg {
       transform: translateY(-2px);
     }
   }
@@ -521,18 +553,16 @@ const [ancha, alta] = patio[INICIO.que]!;
     align-items: center;
     gap: 8px;
     min-height: 44px;
-    padding: 0;
+    margin-inline: -4px;
+    padding: 0 4px;
     border: 0;
-    background: none;
+    background: linear-gradient(#fff, #fff) 0 calc(100% - 9px) / 100% 0 no-repeat; /* la misma pintura que en la frase */
     font-size: 1rem;
     text-decoration-line: underline; /* en largo: Safari no entiende «underline 1px» */
     text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
+    transition: background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s;
     cursor: pointer;
-  }
-  .enlace:hover,
-  .enlace:hover > span {
-    text-decoration-thickness: 2px;
   }
   /* Safari no pasa el subrayado del botón a lo que lleva dentro. */
   #copiar {
@@ -675,6 +705,11 @@ const [ancha, alta] = patio[INICIO.que]!;
     .docs {
       gap: 16px;
     }
+    /* En vertical los cables pasan por detrás del nombre. */
+    .pagina::before {
+      height: 150px;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--fondo) 84%, transparent) 40%, transparent);
+    }
   }
   /* En las pantallas más estrechas no caben el nombre y los dos botones. */
   @media (max-width: 374px) {
@@ -743,9 +778,6 @@ const [ancha, alta] = patio[INICIO.que]!;
     [data-patio='vivo'] :is(#pausa, #mover:not([hidden])) {
       display: inline-grid;
     }
-    .elige {
-      white-space: normal;
-    }
     #aviso.visible {
       position: static;
       flex-basis: 100%;
@@ -756,10 +788,16 @@ const [ancha, alta] = patio[INICIO.que]!;
     .pagina :is(#pausa, #mover, #copiar, .idiomas a, .redes a) {
       background: Canvas;
     }
-  }
-  @media (prefers-contrast: more) {
-    #detalle::placeholder {
-      opacity: 1;
+    .elige,
+    #detalle {
+      background: Canvas;
+    }
+    #enviar {
+      background-image: none;
+    }
+    #lista .activo {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -769,8 +807,11 @@ const [ancha, alta] = patio[INICIO.que]!;
     #patio picture + picture {
       animation: none;
     }
+    .elige,
+    .enlace,
     #enviar,
-    #aviso {
+    #aviso,
+    .pagina svg {
       transition: none;
     }
   }

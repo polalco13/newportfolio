@@ -26,8 +26,8 @@ export interface Frase {
   busco: string;
   quien: Record<Oficio, { texto: string; asunto: string; muro: string }>;
   que: Record<Oficio, Opcion[]>;
-  /** Ejemplo que se ve en el hueco mientras está vacío. */
-  ejemplo: Record<Oficio, string>;
+  /** Lo que pide el hueco mientras está vacío. */
+  hueco: string;
   /** Lo que dice el correo si el hueco se queda vacío. */
   pendiente: string;
   saludo: string;
@@ -76,7 +76,7 @@ export const FRASE: Record<Lang, Frase> = {
         { id: 'equipo', nexo: 'para', texto: 'mi equipo', muro: 'EQUIPO' },
       ],
     },
-    ejemplo: { dj: 'el 14 de junio en Girona', ing: 'desde enero, en remoto' },
+    hueco: '¿cuándo y dónde?',
     pendiente: 'Fecha y lugar: por concretar.',
     saludo: 'Hola, Pol:',
     suelo: ['¿CUÁNDO', 'Y DÓNDE?'],
@@ -87,7 +87,7 @@ export const FRASE: Record<Lang, Frase> = {
     copiar: ['Copiar mensaje', ' y dirección'],
     sinCorreo: 'Si no se abre tu correo, copia el mensaje.',
     copiado: 'Copiado. Pégalo en un correo a',
-    noCopiado: 'Escríbeme a',
+    noCopiado: 'No se ha podido copiar. Escríbeme a',
     para: 'Para',
     asunto: 'Asunto',
     pausar: 'Pausar la animación',
@@ -116,7 +116,7 @@ export const FRASE: Record<Lang, Frase> = {
         { id: 'equipo', nexo: 'per al', texto: 'meu equip', lista: 'el meu equip', muro: 'EQUIP' },
       ],
     },
-    ejemplo: { dj: 'el 14 de juny a Girona', ing: 'des del gener, en remot' },
+    hueco: 'quan i on?',
     pendiente: 'Data i lloc: per concretar.',
     saludo: 'Hola, Pol:',
     suelo: ['QUAN', 'I ON?'],
@@ -127,7 +127,7 @@ export const FRASE: Record<Lang, Frase> = {
     copiar: ['Copia el missatge', ' i l’adreça'],
     sinCorreo: 'Si no s’obre el teu correu, copia el missatge.',
     copiado: 'Copiat. Enganxa’l en un correu a',
-    noCopiado: 'Escriu-me a',
+    noCopiado: 'No s’ha pogut copiar. Escriu-me a',
     para: 'Per a',
     asunto: 'Assumpte',
     pausar: 'Atura l’animació',
@@ -156,7 +156,7 @@ export const FRASE: Record<Lang, Frase> = {
         { id: 'equipo', nexo: 'for', texto: 'my team', muro: 'TEAM' },
       ],
     },
-    ejemplo: { dj: 'on 14 June in Girona', ing: 'from January, remote' },
+    hueco: 'when and where?',
     pendiente: 'Date and place: to be confirmed.',
     saludo: 'Hi Pol,',
     suelo: ['WHEN', '& WHERE?'],
@@ -167,7 +167,7 @@ export const FRASE: Record<Lang, Frase> = {
     copiar: ['Copy message', ' and address'],
     sinCorreo: 'If your email app does not open, copy the message.',
     copiado: 'Copied. Paste it into an email to',
-    noCopiado: 'Write to me at',
+    noCopiado: 'Could not copy. Write to me at',
     para: 'To',
     asunto: 'Subject',
     pausar: 'Pause the animation',

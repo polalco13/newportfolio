@@ -209,14 +209,19 @@ export function geometriaCapa(max: number) {
 
 const VERTICE = /* glsl */`
   attribute vec4 aPx, aPz;       // inclinación de los bordes de cada tramo, abajo y arriba
-  attribute vec4 aX, aZ, aY, aC; // tramo en x y en z (abajo y arriba) · y0, y1, giro, 1 si es cable · centro x, centro z, tono, pintura
+  attribute vec4 aX, aZ, aY, aC; // tramo en x y en z (abajo y arriba) · y0, y1, y el giro de cada borde · centro x, centro z, tono (-1 = cable), pintura
   uniform mat3 uGiro; uniform float uBisel;
   vec3 giraY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, c*p.z - s*p.x); }
   vec3 local(){
     bool alto = position.y > 0.; // sin mezclar: dos capas vecinas tienen que dar el mismo punto, hasta el último bit
     vec2 x = alto ? aX.zw : aX.xy, z = alto ? aZ.zw : aZ.xy; float bh = min(uBisel, .4*max(0., min(x.y - x.x, z.y - z.x)));
     vec3 p = vec3((x.x + x.y)*.5 + position.x*((x.y - x.x)*.5 - bh*(1. - abs(normal.x))), alto ? aY.y : aY.x, (z.x + z.y)*.5 + position.z*((z.y - z.x)*.5 - bh*(1. - abs(normal.z))));
-    return uGiro*(giraY(p, aY.z) + vec3(aC.x, 0., aC.y));
+    return uGiro*(giraY(p, alto ? aY.w : aY.z) + vec3(aC.x, 0., aC.y));
+  }
+  /** La cara, ya girada; donde la pieza se retuerce, además se inclina. */
+  vec3 torcida(vec3 n, vec3 p){
+    n = giraY(n, position.y > 0. ? aY.w : aY.z); vec3 r = transpose(uGiro)*p - vec3(aC.x, 0., aC.y);
+    n.y -= dot(n, vec3(r.z, 0., -r.x))*(aY.w - aY.z)/max(aY.y - aY.x, .001); return uGiro*n;
   }
   vec3 cara(){ // hacia dónde mira cada canto: la curva se sombrea lisa
     vec2 i = position.y > 0. ? vec2(position.x > 0. ? aPx.w : aPx.z, position.z > 0. ? aPz.w : aPz.z) : vec2(position.x > 0. ? aPx.y : aPx.x, position.z > 0. ? aPz.y : aPz.x);
@@ -230,7 +235,7 @@ export function materialPieza(def: Defines, uGiro: IUniform<Matrix3>, colores: R
     uniforms: { ...U, uGiro, ...colores }, defines: espejo ? { ...def, ESPEJO: 1 } : def, side: espejo ? BackSide : FrontSide,
     vertexShader: VERTICE + /* glsl */`
       uniform vec3 uCentro; uniform float uNivel; varying vec3 vP, vQ, vN, vL; varying vec2 vE; varying float vCable, vCapa, vH;
-      void main(){ vH = (aY.x + aY.y)*.5 + position.y*(aY.y - aY.x)*.5; vCapa = position.y*.5 + .5; vQ = local(); vP = vQ + uCentro; vL = cara(); vN = uGiro*giraY(vL, aY.z); vE = aC.zw; vCable = aY.w;
+      void main(){ vH = (aY.x + aY.y)*.5 + position.y*(aY.y - aY.x)*.5; vCapa = position.y*.5 + .5; vQ = local(); vP = vQ + uCentro; vL = cara(); vN = abs(normal.y) > .5 ? uGiro*vL : torcida(vL, vQ); vE = aC.zw; vCable = step(aC.z, 0.);
         vec3 p = vP;
         #ifdef ESPEJO
           p.y = 2.*uNivel - p.y;
@@ -260,10 +265,12 @@ export function materialPieza(def: Defines, uGiro: IUniform<Matrix3>, colores: R
         float la = N.x > .01 ? N.x*libre(uProA, vQ.zy, -vQ.x, .004) : 0.;
         float lb = N.z > .01 ? N.z*libre(uProB, vQ.xy, -vQ.z, .004) : 0.;
         float lc = N.y > .01 ? N.y*libre(uProC, vQ.xz, -vQ.y, .004) : 0.;
-        float oa = abierto(uProA, vQ.zy, -vQ.x), ob = abierto(uProB, vQ.xy, -vQ.z), oc = abierto(uProC, vQ.xz, -vQ.y);
+        vec3 ab = vec3(abierto(uProA, vQ.zy, -vQ.x), abierto(uProB, vQ.xy, -vQ.z), abierto(uProC, vQ.xz, -vQ.y));
+        vec2 par = mod(floor(gl_FragCoord.xy), 2.) - .5; ab -= dFdx(ab)*par.x; ab -= dFdy(ab)*par.y; // la media con los tres píxeles vecinos: si no, el grano se ve como una tela
+        float oa = clamp(ab.x, 0., 1.), ob = clamp(ab.y, 0., 1.), oc = clamp(ab.z, 0., 1.);
         vec3 l2 = normalize(vL); l2 *= l2; float cual = l2.x/(l2.x + l2.z + .0001), wc = max(.15, .8*fwidth(cual)), lado = smoothstep(.5 - wc, .5 + wc, cual); // las dos lecturas, cada una con su pintura; en el chaflán se funden
         vec3 alb = mix(uLaca[2], uLaca[3], lado)*vE.x;
-        float fw = fwidth(vCapa), junta = (1. - smoothstep(.05, .05 + max(fw, .06), min(vCapa, 1. - vCapa)))*min(1., .16/max(fw, .001))*step(l2.y, .5); alb *= 1. - (.3 - .26*uReposo)*junta; // girando se ven las planchas; quieta, casi una pieza
+        float fw = fwidth(vCapa), junta = (1. - smoothstep(.05, .05 + max(fw, .06), min(vCapa, 1. - vCapa)))*min(1., .16/max(fw, .001))*step(l2.y, .5); alb *= 1. - .04*junta;
         // baño: la pintura de la piscina escurre de arriba abajo, en regueros
         float u = (lado > .5 ? vQ.z + 3.1 : vQ.x + 7.3)*19., f = fract(u) - .5, id = floor(u), az = fract(sin(id*127.1)*43758.5), az2 = fract(sin(id*311.7)*43758.5);
         float ancho = mix(.26, .5, az2), gotea = sqrt(max(0., 1. - f*f/(ancho*ancho)))*az*az*.26;   // cada reguero, su ancho y su largo, con la punta redonda
@@ -370,7 +377,7 @@ export function materialSombra(uGiro: IUniform<Matrix3>, uEje: IUniform<number>)
     side: DoubleSide, uniforms: { uGiro, uEje, uR: U.uR, uNivel: U.uNivel, uCentro: U.uCentro, uBisel: { value: 0 } },
     vertexShader: VERTICE + /* glsl */`
       uniform int uEje; uniform float uR; uniform vec3 uCentro; varying float vCable, vAlto;
-      void main(){ vCable = aY.w;
+      void main(){ vCable = step(aC.z, 0.);
         vec3 q = local(); vAlto = q.y + uCentro.y; q /= uR; vec3 c = uEje == 0 ? vec3(q.z, q.y, -q.x) : uEje == 1 ? vec3(q.x, q.y, -q.z) : vec3(q.x, q.z, -q.y);
         c.z = clamp(c.z, -.999, .999); gl_Position = aY.y <= aY.x || (uEje == 2 && vCable > .5) ? vec4(2., 2., 2., 1.) : vec4(c, 1.); }`,
     fragmentShader: 'uniform float uNivel; varying float vCable, vAlto; void main(){ if (vAlto < uNivel) discard; gl_FragColor = vec4(1. - vCable, vCable, 0., 1.); }',

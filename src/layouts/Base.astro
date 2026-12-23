@@ -1,6 +1,4 @@
 ---
-import '@fontsource-variable/hanken-grotesk';
-import fontUrl from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 import type { Lang } from '../../shared/site';
 import { LINKS } from '../content/copy';
 
@@ -20,13 +18,13 @@ interface Props {
   noindex?: boolean;
   /** Las páginas de día (/dev) cambian el color de la barra del navegador y el esquema. */
   theme?: 'night' | 'day';
-  /** Letra que se precarga; por defecto, Hanken Grotesk. */
-  font?: string;
+  /** Letra que se precarga. */
+  font: string;
   /** Color de la barra del navegador, si no es el del tema. */
   themeColor?: string;
 }
 
-const { lang, title, description, canonical, alternates, ogImage, ogAlt, ogLocale, schema = [], noindex = false, theme = 'night', font = fontUrl, themeColor = theme === 'day' ? '#f4f2f7' : '#14111c' } = Astro.props;
+const { lang, title, description, canonical, alternates, ogImage, ogAlt, ogLocale, schema = [], noindex = false, theme = 'night', font, themeColor = theme === 'day' ? '#f4f2f7' : '#14111c' } = Astro.props;
 const site = Astro.site ?? new URL('https://www.polalco.com');
 const abs = (path: string) => new URL(path, site).href;
 const OG_LOCALE: Record<string, string> = { es: 'es_ES', ca: 'ca_ES', en: 'en_GB' };
@@ -75,17 +73,11 @@ const graph = [person, ...schema.map((s) => ({ '@context': 'https://schema.org',
     <meta property="og:image:alt" content={ogAlt ?? title} />
     <meta property="og:locale" content={ogLocale} />
     <meta name="twitter:card" content="summary_large_image" />
-    {graph.map((g) => <script type="application/ld+json" set:html={JSON.stringify(g)} />)}
     <script is:inline>
-      // Con JavaScript y sin «reducir movimiento», el canvas del haz sustituye al SVG estático.
-      // Si en 2 s no ha arrancado, vuelve el SVG.
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.documentElement.classList.add('beam');
-        setTimeout(() => {
-          if (!document.querySelector('.trace.live')) document.documentElement.classList.remove('beam');
-        }, 2000);
-      }
+      // Si la ventana cambia de tamaño a medio fundido entre páginas, el navegador lo deja y avisa con un error: no hay nada que hacer.
+      addEventListener('pagereveal', (e) => e.viewTransition && e.viewTransition.ready.catch(() => {}));
     </script>
+    {graph.map((g) => <script type="application/ld+json" set:html={JSON.stringify(g)} />)}
   </head>
   <body>
     <slot />
@@ -94,17 +86,6 @@ const graph = [person, ...schema.map((s) => ({ '@context': 'https://schema.org',
 
 <style is:global>
   :root {
-    /* Noche violeta y luces pastel de escenario en el humo. */
-    --night: #14111c;
-    --silver: #f5f2fa;
-    --dim: #cbc5d6;
-    --ink-dark: #1a1420;
-    --peach: #ffc4a3;
-    --lavender: #c9b6ff;
-    --beam: #d6cdff;
-    --beam-core: #fff6ee;
-    --ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --font: 'Hanken Grotesk Variable', 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
     color-scheme: dark;
   }
   *,
@@ -117,20 +98,9 @@ const graph = [person, ...schema.map((s) => ({ '@context': 'https://schema.org',
   }
   body {
     margin: 0;
-    background: var(--night);
-    color: var(--silver);
-    font: 400 1.0625rem/1.5 var(--font);
     -webkit-font-smoothing: antialiased;
   }
   a {
     color: inherit;
-  }
-  :focus-visible {
-    outline: 2px solid var(--beam);
-    outline-offset: 3px;
-  }
-  ::selection {
-    background: var(--beam);
-    color: var(--night);
   }
 </style>

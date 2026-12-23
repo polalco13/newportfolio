@@ -3,7 +3,7 @@
 import type { Frase, Que } from '../content/frase';
 import type { Patio } from '../patio/escena';
 import { SinFuerza, modoDe, pedirRecursos, type Modo } from '../patio/recursos';
-import { frase } from './frase';
+import { frase, traido } from './frase';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const { patio: imagenes, t } = JSON.parse($('frase-datos').textContent!) as { patio: Record<Que, [string, string]>; t: Frase };
@@ -12,6 +12,7 @@ const marco = $('patio');
 const boton = $<HTMLButtonElement>('pausa');
 const etiqueta = $('pista');
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+const dedo = matchMedia('(pointer: coarse)');
 
 // --- La imagen fija: la nueva entra encima cuando ya está descargada, y solo si sigue siendo la elegida.
 async function ponerImagen() {
@@ -60,6 +61,7 @@ async function encender() {
   const pagina = document.querySelector<HTMLElement>('.pagina')!;
   const cabecera = pagina.querySelector('header')!;
   const pie = pagina.querySelector('main')!;
+  const margen = () => parseFloat(getComputedStyle(pagina).paddingLeft);
   try {
     const [{ crearPatio }, recursos] = await Promise.all([import('../patio/escena'), pedirRecursos(montado.modo)]);
     const nuevo = await crearPatio(lienzo, recursos, {
@@ -68,7 +70,7 @@ async function encender() {
       suelo: () => frase.suelo,
       hueco: () => ({ techo: cabecera.offsetTop + cabecera.offsetHeight + 6, suelo: pie.offsetTop - 10 }),
       recorte: () => getComputedStyle(marco.querySelector('img')!).objectPosition.split(' ').map((v) => parseFloat(v) / 100) as [number, number],
-      ocupada: () => frase.eligiendo,
+      ocupada: () => frase.eligiendo || (dedo.matches && document.activeElement?.id === 'detalle'),
       alternar: frase.alternar,
       siguiente: frase.siguiente,
       escribir: frase.escribir,
@@ -76,8 +78,11 @@ async function encender() {
         etiqueta.classList.toggle('visible', !!sitio);
         if (!sitio) return;
         const { offsetWidth: w, offsetHeight: h } = etiqueta;
-        const x = Math.max(12, Math.min(sitio.x - w / 2, marco.clientWidth - w - 12));
-        const y = Math.min(sitio.y + 26, pie.offsetTop - h - 8); // cuelga de las letras, sin llegar a tapar la frase
+        // Al lado de las letras; si ahí no cabe, bajo la pregunta del suelo. Nunca encima de lo que se lee.
+        const lado = sitio.x + 40 + w < marco.clientWidth - 12;
+        etiqueta.classList.toggle('lado', lado);
+        const x = lado ? sitio.x + 40 : margen();
+        const y = lado ? sitio.y - h / 2 : Math.min(Math.max(sitio.suelo(x), sitio.suelo(x + w)) + 10, pie.offsetTop - h - 8);
         etiqueta.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       },
       caer() {
@@ -141,13 +146,15 @@ frase.al((_, cambio) => {
   else vivo.cambiar(cambio);
 });
 
-boton.addEventListener('click', () => {
+function alternarPausa() {
   parado = !parado;
   boton.title = parado ? t.reanudar : t.pausar;
   boton.setAttribute('aria-label', boton.title);
   boton.classList.toggle('parado', parado);
   vivo?.pausar(parado);
-});
+}
+boton.addEventListener('click', alternarPausa);
+if (traido.has('parado')) alternarPausa(); // ya lo había parado en otro idioma
 
 // Inclinar el móvil mueve la vista. En Android va solo; en iPhone hace falta permiso, así que lo pide un botón y nunca la página por su cuenta.
 const mover = $<HTMLButtonElement>('mover');
@@ -159,12 +166,13 @@ async function permiso() {
 }
 let inclinado = false;
 addEventListener('deviceorientation', (e) => (inclinado ||= e.beta != null));
-if (isSecureContext && matchMedia('(pointer: coarse)').matches) {
+if (isSecureContext && dedo.matches) {
   // Si al segundo no ha llegado nada, falta el permiso. Preguntarlo sin que nadie toque no abre ningún aviso: solo dice si ya se dio.
   setTimeout(async () => (mover.hidden = inclinado || (await permiso()) !== 'falta'), 1000);
 }
 mover.addEventListener('click', async () => {
   await permiso();
+  if (document.activeElement === mover) boton.focus({ focusVisible: false } as FocusOptions); // que el foco no se pierda con el botón
   mover.hidden = true;
 });
 

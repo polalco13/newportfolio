@@ -7,6 +7,8 @@
 // Cada dato sale de docs/work/evidence/ (hechos comprobados en los repos) y pasó una auditoría
 // independiente el 01/12/2026: antes de cambiar una cifra o una frase sobre quién hizo qué, comprobarla
 // allí. No se publica todavía: noindex y sin enlaces.
+import '@fontsource-variable/hanken-grotesk';
+import hanken from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { LINKS } from '../content/copy';
@@ -375,6 +377,7 @@ const stopsOf = (c: Chapter) => {
   ogImage="/og/work.png"
   ogLocale="en_US"
   theme="day"
+  font={hanken}
   noindex
 >
   <script is:inline>

@@ -1,8 +1,13 @@
 ---
+// La página que no existe: el patio con las letras hundidas y «404» en el suelo. El idioma sale de la dirección o del navegador.
+import ancha from '../assets/nada-d.webp?url';
+import alta from '../assets/nada-m.webp?url';
 import Texto from '../layouts/Texto.astro';
 import { COPY } from '../content/copy';
+import { LANGS } from '../../shared/site';
 
 const t = COPY.es;
+const textos = Object.fromEntries(LANGS.map((l) => [l, COPY[l].notFound]));
 ---
 
 <Texto
@@ -16,9 +21,101 @@ const t = COPY.es;
   ogLocale={t.ogLocale}
   noindex
 >
-  <h1>{t.notFound.title}</h1>
-  <p>{t.notFound.body}</p>
-  <p>
-    <a href="/">{t.notFound.back}</a>{' · '}<a href="/ca" lang="ca">{COPY.ca.notFound.back}</a>{' · '}<a href="/en" lang="en">{COPY.en.notFound.back}</a>
-  </p>
+  <picture slot="patio">
+    <source media="(max-aspect-ratio: 8/10)" srcset={alta} width="780" height="1688" />
+    <img src={ancha} width="1800" height="1125" alt="" fetchpriority="high" />
+  </picture>
+  <h1 data-t="title">{t.notFound.title}</h1>
+  <p data-t="body">{t.notFound.body}</p>
+  <a class="volver" href="/es" data-inicio data-t="back">{t.notFound.back}</a>
+  <script is:inline define:vars={{ textos }}>
+    var de = (location.pathname.split('/')[1] || '').toLowerCase();
+    var idioma = [de].concat(navigator.languages || []).map(function (l) { return l.slice(0, 2).toLowerCase(); }).find(function (l, i) { return textos[l] && (i || l === de); }) || 'en'; // como en la raíz: otro idioma, inglés
+    document.documentElement.lang = idioma;
+    document.title = textos[idioma].title + ' · polalco.com';
+    document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = textos[idioma][e.dataset.t]; });
+    document.querySelectorAll('[data-inicio]').forEach(function (e) { e.href = '/' + idioma; });
+  </script>
 </Texto>
+
+<style>
+  picture {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+  picture::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgb(74 13 16 / 0.62), transparent 110px);
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 60%;
+  }
+  h1 {
+    align-self: end;
+    margin-bottom: 0.25em;
+    font-size: clamp(1.875rem, 3.6vw, 3.25rem);
+  }
+  p {
+    margin-bottom: 20px;
+  }
+  :global(html) {
+    overflow: auto; /* para que el recorte de body no pase a la ventana */
+  }
+  :global(body) {
+    overflow: clip;
+  }
+  :global(main) {
+    position: relative;
+    align-self: end;
+  }
+  /* El patio se oscurece desde el texto hacia abajo, mida lo que mida. */
+  :global(main)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -110px -100vw -100px;
+    background: linear-gradient(to bottom, transparent, rgb(74 13 16 / 0.78) 110px, #4a0d10 240px);
+  }
+  :global(main) .volver {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    margin: 0;
+    border-radius: 4px;
+    background: linear-gradient(#ffb8a3, #ffb8a3) 0 100% / 100% 0 no-repeat border-box #fff;
+    color: #4a0d14;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    :global(main) .volver:hover {
+      transform: translateY(-2px);
+      background-size: 100% 100%;
+    }
+  }
+  @media (max-aspect-ratio: 8/10) {
+    img {
+      object-position: 50% 8%;
+    }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    img {
+      object-position: 50% 80%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(main) .volver {
+      transition: none;
+    }
+  }
+</style>

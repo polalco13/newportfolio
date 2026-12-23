@@ -24,26 +24,32 @@ function pintar() {
   const o = opcion(t, estado);
   const otro = estado.quien === 'dj' ? 'ing' : 'dj';
   quien.firstElementChild!.textContent = t.quien[estado.quien].texto;
-  quien.setAttribute('aria-label', `${t.busco} ${t.quien[estado.quien].texto}. ${t.cambiar} ${t.quien[otro].texto}`);
+  quien.setAttribute('aria-label', `${t.quien[estado.quien].texto}. ${t.cambiar} ${t.quien[otro].texto}`);
   $('nexo').textContent = o.nexo;
   que.firstElementChild!.textContent = o.texto;
   que.setAttribute('aria-label', `${t.lista}: ${o.texto}`);
-  detalle.placeholder = t.ejemplo[estado.quien];
   if (detalle.value !== estado.detalle) detalle.value = estado.detalle;
   // El hueco mide lo que su texto (field-sizing no está en todos los navegadores).
   const medida = $('medida');
   medida.textContent = estado.detalle || detalle.placeholder;
+  medida.classList.toggle('vacia', !estado.detalle);
   detalle.style.width = `${Math.ceil(medida.getBoundingClientRect().width) + 4}px`;
   $<HTMLAnchorElement>('enviar').href = enlaceCorreo(t, estado, correo);
   document.documentElement.dataset.quien = estado.quien;
   document.documentElement.dataset.que = estado.que;
   barra.content = BARRA[estado.quien];
 }
+let olvido = 0;
 function avisar(cambio: Cambio) {
   pintar();
-  if (cambio !== 'enviar' && cambio !== 'copiar') callar();
-  // El botón del oficio cambia media frase: quien no la ve tiene que oírla entera.
-  if (cambio === 'quien') $('dicho').textContent = `${t.busco} ${t.quien[estado.quien].texto} ${opcion(t, estado).nexo} ${opcion(t, estado).texto}`;
+  if (cambio !== 'enviar' && cambio !== 'copiar') {
+    callar();
+    // El botón del oficio cambia media frase: quien no la ve tiene que oírla entera. Luego se borra, para que no quede una frase vieja en la página.
+    const o = opcion(t, estado);
+    clearTimeout(olvido);
+    $('dicho').textContent = cambio === 'quien' ? `${t.busco} ${t.quien[estado.quien].texto} ${o.nexo} ${o.texto}` : '';
+    olvido = window.setTimeout(() => ($('dicho').textContent = ''), 4000);
+  }
   for (const fn of oyentes) fn({ ...estado }, cambio);
 }
 
@@ -162,6 +168,21 @@ lista.addEventListener('keydown', (e) => {
 addEventListener('pointerdown', (e) => {
   if (!lista.contains(e.target as Node) && !que.contains(e.target as Node)) cerrar(false);
 });
+// Un lector de pantalla puede llevarse el foco sin pasar por el tabulador.
+lista.addEventListener('focusout', (e) => {
+  const a = e.relatedTarget as Node | null;
+  if (a && !lista.contains(a) && !que.contains(a)) cerrar(false);
+});
+// Intro o Espacio mantenidos cuentan una sola vez: si no, el oficio alternaría y la pantalla entera parpadearía de color.
+addEventListener(
+  'keydown',
+  (e) => {
+    if (!e.repeat || (e.key !== 'Enter' && e.key !== ' ') || !(e.target as Element).closest('button, a, [role=option]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+  },
+  true,
+);
 // Al esconder el teclado, el móvil mueve la página: la lista sigue al botón, no se cierra.
 addEventListener('resize', colocar);
 addEventListener('scroll', colocar, { passive: true });
@@ -195,7 +216,9 @@ addEventListener('pointerdown', (e) => {
   if (!aviso.contains(e.target as Node)) callar();
 });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') callar();
+  if (e.key !== 'Escape') return;
+  callar();
+  cerrar();
 });
 $('enviar').addEventListener('click', () => {
   avisar('enviar');
@@ -226,17 +249,18 @@ async function copiar(texto: string) {
   a.select();
   const ok = document.execCommand('copy');
   a.remove();
+  $('copiar').focus({ preventScroll: true });
   return ok;
 }
 
 // Al cambiar de idioma se conserva lo elegido. Va en el fragmento (#), que no sale del navegador.
 document.querySelectorAll<HTMLAnchorElement>('.idiomas a').forEach((a) =>
   a.addEventListener('click', () => {
-    a.hash = new URLSearchParams({ que: estado.que, detalle: estado.detalle }).toString();
+    a.hash = new URLSearchParams({ que: estado.que, detalle: estado.detalle, ...($('pausa').classList.contains('parado') && { parado: '' }) }).toString();
   }),
 );
 // Y un enlace directo (?para=boda) abre la frase ya elegida.
-const traido = new URLSearchParams(location.hash.slice(1));
+export const traido = new URLSearchParams(location.hash.slice(1));
 const elegida = traido.get('que') ?? atajo(location.search);
 for (const oficio of ['dj', 'ing'] as const) {
   const o = t.que[oficio].find(({ id }) => id === elegida);

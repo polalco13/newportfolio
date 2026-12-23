@@ -13,6 +13,7 @@ import type { Vista } from './vistas';
 const MAX_CAJAS = 1400;
 const SIN_BANO = 9; // metros de pintura escurrida a partir de los que una pieza está limpia
 const LETRAS_SUELTAS = 9;
+const CABLE = -1; // en el sitio del tono
 
 interface Contexto {
   renderer: WebGLRenderer;
@@ -140,7 +141,8 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
     }
   }
 
-  // --- La torsión: cada capa repite el giro del cable con un poco de retraso; las de abajo, las últimas. Y cada pieza, después de la anterior.
+  // --- La torsión: cada altura repite el giro del cable con un poco de retraso; las de abajo, las últimas. Y cada pieza, después de la anterior.
+  // Dos capas vecinas comparten el giro del borde que las une: así la letra se retuerce como una cinta, sin escalones.
   const historia: [number, number][] = [];
   let ahora = 0;
   function apuntar(dt: number) {
@@ -233,6 +235,12 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
   function colocar() {
     const { capas } = V;
     const giros = new Map<number, number>();
+    const giroEn = (b: number, k: number) => {
+      const clave = b * 1000 + k;
+      let a = giros.get(clave);
+      if (a === undefined) giros.set(clave, (a = giroHace(0.05 * b + 0.24 * (1 - k / capas))));
+      return a;
+    };
     const cimas = new Map<number, [number, number, number, number, number, number][]>();
     let n = 0;
     const poner = (...datos: number[][]) => {
@@ -243,16 +251,15 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
     const RECTA = [0, 0, 0, 0];
     for (const { b, k, c, x, z } of cajas) {
       const A = alturas[b]!;
-      const clave = b * 100 + k;
-      let a = giros.get(clave);
-      if (a === undefined) giros.set(clave, (a = giroHace(0.05 * b + 0.24 * (1 - k / (capas - 1)))));
+      const a = giroEn(b, k);
+      const a1 = giroEn(b, k + 1);
       const y = (corte(k, capas) - 0.5) * alto + A.v;
       const y1 = (corte(k + 1, capas) - 0.5) * alto + A.v; // la misma cuenta que hará la capa de encima
       const pintura = A.bano < 2 ? A.v + Math.min(alto / 2, A.moja) + 0.24 - A.bano * (alto + 0.62) : -99;
-      poner(c.x, c.z, [y, y1, a, 0], [x, z, 0.94 + 0.12 * ((b * 0.618) % 1), pintura], c.px, c.pz);
+      poner(c.x, c.z, [y, y1, a, a1], [x, z, 0.94 + 0.12 * ((b * 0.618) % 1), pintura], c.px, c.pz);
       if (k === capas - 1) {
         if (!cimas.has(b)) cimas.set(b, []);
-        cimas.get(b)!.push([c.x.reduce((s, v) => s + v) / 4, c.z.reduce((s, v) => s + v) / 4, x, z, a, y1]);
+        cimas.get(b)!.push([c.x.reduce((s, v) => s + v) / 4, c.z.reduce((s, v) => s + v) / 4, x, z, a1, y1]);
       }
     }
     // La eslinga: dos cables que se juntan sobre el eje, y uno hasta arriba
@@ -260,8 +267,8 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
     const nudo = 0.2;
     for (const q of cimas.values()) {
       const [, , x, z, a, y] = q[0]!;
-      for (const [tx, tz] of q.length > 1 ? [q[0]!, q.at(-1)!] : [q[0]!]) poner([tx - g, tx + g, -g, g], [tz - g, tz + g, -g, g], [y - 0.003, y + nudo, a, 1], [x, z, 1, -99], RECTA, RECTA);
-      poner([-g, g, -g, g], [-g, g, -g, g], [y + nudo, y + 8, 0, 1], [x, z, 1, -99], RECTA, RECTA);
+      for (const [tx, tz] of q.length > 1 ? [q[0]!, q.at(-1)!] : [q[0]!]) poner([tx - g, tx + g, -g, g], [tz - g, tz + g, -g, g], [y - 0.003, y + nudo, a, a], [x, z, CABLE, -99], RECTA, RECTA);
+      poner([-g, g, -g, g], [-g, g, -g, g], [y + nudo, y + 8, 0, 0], [x, z, CABLE, -99], RECTA, RECTA);
     }
     geo.instanceCount = n;
     for (const k of ATRIBUTOS) {
@@ -288,6 +295,18 @@ export function crearEscultura({ renderer, V, defines, letras, ondas, gotas }: C
     },
     get hundiendo() {
       return fase === 'hundir';
+    },
+    /** Las esquinas de la derecha de cada pieza, desde el centro (m): por delante y por detrás. */
+    get esquinas() {
+      const e = new Map<string, [number, number]>();
+      for (const { b, c, x, z } of cajas) {
+        for (const cz of c.z) {
+          const clave = `${b} ${(z + cz).toFixed(1)}`;
+          const cx = x + Math.max(...c.x);
+          if (cx > (e.get(clave)?.[0] ?? -Infinity)) e.set(clave, [cx, z + cz]);
+        }
+      }
+      return [...e.values()];
     },
     /** Cuánto ha bajado la primera pieza (m, negativo). */
     get bajada() {

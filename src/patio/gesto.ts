@@ -8,7 +8,7 @@ export interface Mandos {
   alternar(): void;
   siguiente(): void;
   escribir(): void;
-  /** La lista está abierta: el toque la cierra y no hace nada más. */
+  /** Está la lista abierta o el teclado del móvil: el toque los cierra y no hace nada más. */
   ocupada(): boolean;
 }
 interface Contexto {
@@ -101,7 +101,7 @@ export function crearGesto({ lienzo, signal, encuadre, escultura, ondas, gotas, 
     toque = agarre.max < TOQUE && e.type === 'pointerup';
     const hundida = agarre.tiron < -(escultura.hondo - escultura.alto) * 0.7; // un tirón corto y rápido también vale
     soltar();
-    if (hundida) mandos.alternar();
+    if (hundida && e.type === 'pointerup') mandos.alternar();
     avisar();
   };
   lienzo.addEventListener('pointerup', fin, { signal });

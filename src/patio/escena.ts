@@ -30,8 +30,8 @@ export interface Pagina extends Mandos {
   hueco(): Hueco;
   /** Punto del recorte de la imagen fija (object-position), de 0 a 1. */
   recorte(): [number, number];
-  /** Dónde poner la etiqueta que enseña el gesto (px, bajo las letras), o null para quitarla. */
-  pista(sitio: { x: number; y: number } | null): void;
+  /** Dónde cabe la etiqueta del gesto (px): a la derecha de las letras o por debajo de lo que pone en el suelo (su borde, a cada x). Con null se quita. */
+  pista(sitio: { x: number; y: number; suelo: (x: number) => number } | null): void;
   /** La gráfica ha fallado: hay que volver a la imagen fija. */
   caer(): void;
 }
@@ -56,6 +56,7 @@ export interface Patio {
 export const ARRANQUE = 0.4;
 const RELEVO = 0.7; // segundos que la cámara espera a que se funda la imagen fija
 const LLEGADA = 4.2; // segundos que dura el saludo
+type Punto = { x: number; y: number };
 const PISTA = 6.4; // segundos que se ve la etiqueta
 const AVISO = 80; // px que ocupa el aviso encima de la frase, en el móvil
 const ESTELA = 1.5; // segundos a 60 fps después de que todo se pare
@@ -224,7 +225,15 @@ export async function crearPatio(lienzo: HTMLCanvasElement, { modo, malla, rebot
       return 0;
     }
     const pie = V.centro[1] - escultura.alto / 2;
-    pagina.pista(encuadre.enPantalla(V.centro[0], pie + escultura.bajada, V.centro[2]));
+    const { x: cx, y: cz, z: ancho, w: fondo } = U.uToldo.value;
+    const [izq, baja, der] = [[-1, 1], [1, 1], [1, -1]].map(([i, j]) => encuadre.enPantalla(cx + (i! * ancho) / 2, nivel, cz + (j! * fondo) / 2)) as [Punto, Punto, Punto];
+    const suelo = (x: number) => {
+      const [p, q] = x < baja.x ? [izq, baja] : [baja, der];
+      return p.y + (q.y - p.y) * Math.min(1, Math.max(0, (x - p.x) / (q.x - p.x)));
+    };
+    const y = pie + escultura.bajada + escultura.alto * 0.4;
+    const bordes = escultura.esquinas.map(([x, z]) => encuadre.enPantalla(V.centro[0] + x, y, V.centro[2] + z));
+    pagina.pista({ ...bordes.reduce((a, b) => (b.x > a.x ? b : a)), suelo });
     const s = pista % 3;
     return s > 0.5 && s < 1.5 ? -(pie - nivel + 0.07) * rampa(s, 0.5, 1.4) : 0;
   }

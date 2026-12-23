@@ -9,9 +9,7 @@ interface Copy {
   ogAlt: string;
   title: Record<PageId, string>;
   description: Record<PageId, string>;
-  /** La línea de entrada de cada subweb; el vestíbulo no lleva frase. */
-  line: Record<SubwebId, string>;
-  /** Las dos puertas del vestíbulo, que llevan a cada subweb. */
+  /** El nombre corto de cada subweb, para el conmutador de la barra. */
   door: Record<SubwebId, { label: string; meta: string }>;
   /** Botón del PDF dentro de cada subweb. */
   doc: Record<DocId, { label: string; meta: (pages: number, size: string) => string }>;
@@ -124,8 +122,6 @@ interface Copy {
   copyLink: string;
   copied: string;
   language: string;
-  /** Nombre accesible del icono de correo del pie. */
-  writeMe: string;
   noCookies: string;
   privacy: string;
   privacyPath: string;
@@ -150,10 +146,6 @@ export const COPY: Record<Lang, Copy> = {
       home: 'DJ como ALCO para bodas, clubs, fiestas mayores y eventos de marca, e ingeniero de software en Barcelona. Elige qué buscas y el mensaje sale ya escrito.',
       alco: 'ALCO, DJ open format en Barcelona para bodas, festes majors, club y eventos de empresa: servicios, fotos y fechas.',
       dev: 'Pol Alcoverro, ingeniero de software en Barcelona: proyectos, experiencia y CV.',
-    },
-    line: {
-      alco: 'DJ open format para bodas, festes majors, club y eventos de empresa.',
-      dev: 'Ingeniero de software en Barcelona, de la interfaz al pipeline de datos.',
     },
     door: {
       alco: { label: 'DJ', meta: 'Servicios, fotos y fechas' },
@@ -292,7 +284,6 @@ export const COPY: Record<Lang, Copy> = {
     copyLink: 'Copiar enlace',
     copied: 'Enlace copiado',
     language: 'Idioma',
-    writeMe: 'Escríbeme',
     noCookies: 'Sin cookies',
     privacy: 'Privacidad',
     privacyPath: '/privacidad',
@@ -325,10 +316,6 @@ export const COPY: Record<Lang, Copy> = {
       home: 'DJ com a ALCO per a noces, clubs, festes majors i actes de marca, i enginyer de programari a Barcelona. Tria què busques i el missatge surt ja escrit.',
       alco: "ALCO, DJ open format a Barcelona per a casaments, festes majors, club i esdeveniments d'empresa: serveis, fotos i dates.",
       dev: 'Pol Alcoverro, enginyer de programari a Barcelona: projectes, experiència i CV.',
-    },
-    line: {
-      alco: "DJ open format per a casaments, festes majors, club i esdeveniments d'empresa.",
-      dev: 'Enginyer de programari a Barcelona, de la interfície al pipeline de dades.',
     },
     door: {
       alco: { label: 'DJ', meta: 'Serveis, fotos i dates' },
@@ -467,7 +454,6 @@ export const COPY: Record<Lang, Copy> = {
     copyLink: "Copia l'enllaç",
     copied: 'Enllaç copiat',
     language: 'Idioma',
-    writeMe: 'Escriu-me',
     noCookies: 'Sense galetes',
     privacy: 'Privacitat',
     privacyPath: '/ca/privacitat',
@@ -479,12 +465,12 @@ export const COPY: Record<Lang, Copy> = {
         "Està allotjat a Vercel, que tracta dades tècniques de cada visita (com la IP) per servir-lo i protegir-lo, segons la seva pròpia política de privacitat.",
         'Responsable: Pol Alcoverro, polalcoverros@gmail.com.',
       ],
-      back: "Torna a l'inici",
+      back: 'Torna a l’inici',
     },
     notFound: {
       title: 'Aquesta pàgina no existeix',
-      body: "Potser l'enllaç està mal escrit.",
-      back: "Ves a l'inici",
+      body: 'Potser l’enllaç està mal escrit.',
+      back: 'Ves a l’inici',
     },
   },
   en: {
@@ -500,10 +486,6 @@ export const COPY: Record<Lang, Copy> = {
       home: 'DJ as ALCO for weddings, clubs, town parties and brand events, and software engineer in Barcelona. Pick what you need and your message is already written.',
       alco: 'ALCO, open format DJ in Barcelona for weddings, festes majors, clubs and corporate events: services, photos and dates.',
       dev: 'Pol Alcoverro, software engineer in Barcelona: projects, experience and CV.',
-    },
-    line: {
-      alco: 'Open format DJ for weddings, festes majors, clubs and corporate events.',
-      dev: 'Software engineer in Barcelona, from the interface to the data pipeline.',
     },
     door: {
       alco: { label: 'DJ', meta: 'Services, photos and dates' },
@@ -642,7 +624,6 @@ export const COPY: Record<Lang, Copy> = {
     copyLink: 'Copy link',
     copied: 'Link copied',
     language: 'Language',
-    writeMe: 'Email me',
     noCookies: 'No cookies',
     privacy: 'Privacy',
     privacyPath: '/en/privacy',
